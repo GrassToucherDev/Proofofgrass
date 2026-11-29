@@ -42,24 +42,55 @@ export default function ConnectX({ username }) {
     setBusy(false);
   };
 
+  if (!st.linked) {
+    return (
+      <>
+        <style>{PROMO_CSS}</style>
+        <div className="cx-promo">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="cx-wago" src="/mascot/wago-celebrate.webp" alt="" width="84" height="84" />
+          <div className="cx-body">
+            <div className="cx-badge">{st.bonus ? `+${st.bonus} Grass Score` : "Connect X"}<span> one time</span></div>
+            <div className="cx-title">Connect your X account</div>
+            <div className="cx-text">So we can credit and tag the right person when you hit a milestone. It is read-only: we only see which account is yours and can never post or follow for you.</div>
+            <a className="cx-btn" href={`/api/x/start?username=${encodeURIComponent(username)}`}>{st.bonus ? `Connect X and get +${st.bonus}` : "Connect X"}</a>
+          </div>
+        </div>
+        {note && <Note n={note} />}
+      </>
+    );
+  }
+
   return (
-    <div style={{ marginTop: 10, paddingTop: 10, borderTop: `1px solid ${V2.borderSoft}`, fontSize: 14, color: V2.textSecondary }}>
-      {st.linked ? (
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-          <span>X connected: <strong>@{st.handle}</strong></span>
-          <a href={`/api/x/start?username=${encodeURIComponent(username)}`} style={{ fontSize: 13, color: V2.grassDark }}>Reconnect</a>
-          <button onClick={unlink} disabled={busy} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: 13, color: V2.textSecondary, textDecoration: "underline" }}>Disconnect</button>
-        </div>
-      ) : (
-        <div>
-          <div style={{ marginBottom: 8 }}>Connect your X account so we can credit and tag the right person{st.bonus ? <strong>, and get +{st.bonus} Grass Score (one time)</strong> : ""}. This is read-only: we only see which account is yours, and can never post or follow for you.</div>
-          <a href={`/api/x/start?username=${encodeURIComponent(username)}`} style={{ ...V2Styles.btnPrimary, display: "inline-block", padding: "9px 18px", textDecoration: "none" }}>{st.bonus ? `Connect X (+${st.bonus} Grass Score)` : "Connect X"}</a>
-        </div>
-      )}
+    <div style={{ ...V2Styles.card, padding: "12px 16px", margin: "0 0 16px", fontSize: 14, color: V2.textSecondary }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+        <span>X connected: <strong>@{st.handle}</strong></span>
+        <a href={`/api/x/start?username=${encodeURIComponent(username)}`} style={{ fontSize: 13, color: V2.grassDark }}>Reconnect</a>
+        <button onClick={unlink} disabled={busy} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: 13, color: V2.textSecondary, textDecoration: "underline" }}>Disconnect</button>
+      </div>
       {note && <Note n={note} />}
     </div>
   );
 }
+
+const PROMO_CSS = `
+.cx-promo{display:flex;gap:16px;align-items:center;margin:0 0 16px;padding:18px 20px;border-radius:20px;border:2px solid #f2c53d;
+  background:linear-gradient(135deg,#fff3c4 0%,#ffe9a0 45%,#d9f2b3 100%);box-shadow:0 8px 24px rgba(240,160,32,.22);position:relative;overflow:hidden}
+.cx-promo:before{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-18deg);animation:cxShine 5s ease-in-out infinite}
+.cx-wago{flex:0 0 auto;width:84px;height:84px;object-fit:contain;animation:cxBob 2.6s ease-in-out infinite;filter:drop-shadow(0 4px 6px rgba(60,40,0,.25))}
+.cx-body{min-width:0;flex:1}
+.cx-badge{display:inline-block;background:#f07020;color:#fff;font-weight:800;font-size:15px;letter-spacing:.2px;padding:5px 12px;border-radius:999px;box-shadow:0 3px 0 #c4561a}
+.cx-badge span{font-weight:600;font-size:12px;opacity:.9;margin-left:6px}
+.cx-title{font-size:21px;font-weight:800;color:#2a2108;margin:9px 0 3px;line-height:1.2}
+.cx-text{font-size:14px;color:#4a3d12;line-height:1.45;margin-bottom:12px;max-width:560px}
+.cx-btn{display:inline-block;background:#2f7d12;color:#fff!important;font-weight:800;font-size:16px;padding:12px 22px;border-radius:999px;text-decoration:none;box-shadow:0 4px 0 #1f5a0b;animation:cxPulse 2.4s ease-in-out infinite}
+.cx-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #1f5a0b}
+@keyframes cxBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}
+@keyframes cxShine{0%,60%{left:-60%}100%{left:130%}}
+@keyframes cxPulse{0%,100%{box-shadow:0 4px 0 #1f5a0b,0 0 0 0 rgba(47,125,18,.45)}50%{box-shadow:0 4px 0 #1f5a0b,0 0 0 9px rgba(47,125,18,0)}}
+@media (max-width:520px){.cx-promo{flex-direction:column;text-align:center;padding:16px}.cx-wago{width:96px;height:96px}.cx-btn{display:block;width:100%;box-sizing:border-box}.cx-text{margin-left:auto;margin-right:auto}}
+@media (prefers-reduced-motion:reduce){.cx-wago,.cx-btn,.cx-promo:before{animation:none}}
+`;
 
 function Note({ n }) {
   const color = n[0] === "good" ? "#1f6b2f" : n[0] === "bad" ? "#b3261e" : "#7a5b00";

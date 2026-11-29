@@ -23,10 +23,12 @@ export default function SecureUsernameCard({ username, onClaimed }) {
   if (!username || !state) return null;
   if (state.mine) {
     return (
-      <div style={{ ...V2Styles.card, padding: "12px 16px", margin: "0 0 16px", fontSize: 14, color: V2.textSecondary }}>
-        ✓ <strong>@{username}</strong> is secured to your Google account.
+      <>
+        <div style={{ ...V2Styles.card, padding: "12px 16px", margin: "0 0 12px", fontSize: 14, color: V2.textSecondary }}>
+          ✓ <strong>@{username}</strong> is secured to your Google account.
+        </div>
         <ConnectX username={username} />
-      </div>
+      </>
     );
   }
   if (state.claimed) return null; // someone else's; nothing to offer here
