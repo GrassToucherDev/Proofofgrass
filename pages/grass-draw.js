@@ -73,6 +73,19 @@ function Countdown({ endsAt }) {
   );
 }
 
+// Profile picture for the podium (falls back to the sprout badge, then to the initial)
+function PodiumPfp({ url, name, size, ring }) {
+  const [bad, setBad] = useState(false);
+  const box = { width:size, height:size, borderRadius:"50%", margin:"0 auto", border:`3px solid ${ring}`, boxShadow:`0 4px 14px rgba(26,74,10,.2)`, background:"#e6f2dc", overflow:"hidden", display:"flex", alignItems:"center", justifyContent:"center" };
+  return (
+    <div style={box}>
+      {url && !bad
+        ? <img src={url} alt="" onError={() => setBad(true)} style={{ width:"100%", height:"100%", objectFit:"cover", display:"block" }} />
+        : <img src="/touchgrass-transparent.png" alt="" style={{ width:"70%", height:"70%", objectFit:"contain" }} />}
+    </div>
+  );
+}
+
 function StatCard({ icon, value, label, sub, accent, loading }) {
   return (
     <div style={{ flex:1, minWidth:0, textAlign:"center", padding:"16px 10px",
@@ -126,7 +139,7 @@ function HowItWorksStep({ num, icon, title, desc, aside }) {
         <div style={{ fontSize:13, color:V2.textMuted, lineHeight:1.6 }}>{desc}</div>
       </div>
       {aside && (
-        <div style={{ flexShrink:0, maxWidth:240 }}>{aside}</div>
+        <div style={{ flexShrink:0, width:280 }}>{aside}</div>
       )}
     </div>
   );
@@ -147,6 +160,7 @@ export default function GrassDraw() {
   const [entries,     setEntries]     = useState([]);
   const [lbData,      setLbData]      = useState([]);
   const [lbLoading,   setLbLoading]   = useState(false);
+  const [avatars,     setAvatars]     = useState({});
   const [loading,     setLoading]     = useState(false);
   const [searched,    setSearched]    = useState(false);
   const [error,       setError]       = useState("");
@@ -228,7 +242,13 @@ export default function GrassDraw() {
       .eq('cycle_id', cycle.id)
       .order('total_active_entries', { ascending:false })
       .limit(20)
-      .then(({data})=>{ setLbData(data||[]); setLbLoading(false); })
+      .then(({data})=>{
+        setLbData(data||[]); setLbLoading(false);
+        const top = (data||[]).slice(0,3).map(r=>r.username).filter(Boolean);
+        if (top.length) supabase.from("Profiles").select("username,avatar_url").in("username", top)
+          .then(({data:pr})=>{ const m={}; (pr||[]).forEach(x=>{ if(x.avatar_url) m[String(x.username).toLowerCase()]=x.avatar_url; }); setAvatars(m); })
+          .catch(()=>{});
+      })
       .catch(()=>setLbLoading(false));
   },[cycle]);
 
@@ -625,7 +645,7 @@ export default function GrassDraw() {
                           const r = lbData[idx]; const isMe = username && r.username?.toLowerCase() === username.toLowerCase();
                           return (
                             <div key={idx} className="gd-pod-col">
-                              <GdArt icon={ART.winner} size={idx === 0 ? 56 : 42} />
+                              <PodiumPfp url={avatars[String(r.username).toLowerCase()]} name={r.username} size={idx === 0 ? 76 : 60} ring={idx === 0 ? "#e8b83a" : idx === 1 ? "#a9b4a0" : "#c98a55"} />
                               <div className="gd-pod-name" style={{ color:isMe?V2.grassGreen:V2.forestGreen }}>@{r.username}</div>
                               <div className="gd-pod-block" style={{ background:bg, height:h }}>{parseFloat(r.total_active_entries||0).toFixed(1)}<small>#{idx+1} · entries</small></div>
                             </div>
@@ -709,11 +729,11 @@ export default function GrassDraw() {
                   <div style={{ fontSize:10, fontWeight:700, letterSpacing:"0.12em",
                     textTransform:"uppercase", color:V2.grassGreen, marginBottom:10,
                     textAlign:"center" }}>Streak Multipliers</div>
-                  <div style={{ display:"flex", gap:10, justifyContent:"center" }}>
+                  <div style={{ display:"grid", gridTemplateColumns:"repeat(5,1fr)", gap:6 }}>
                     {MULTIPLIERS.map(m => (
-                      <div key={m.day} style={{ textAlign:"center" }}>
-                        <div style={{ fontSize:10, color:V2.midGray, marginBottom:3 }}>Day {m.day}</div>
-                        <div style={{ fontFamily:V2.fontSerif, fontSize:16, fontWeight:700,
+                      <div key={m.day} style={{ textAlign:"center", minWidth:0 }}>
+                        <div style={{ fontSize:10, color:V2.midGray, marginBottom:3, whiteSpace:"nowrap" }}>Day {m.day}</div>
+                        <div style={{ fontFamily:V2.fontSans, fontSize:15, fontWeight:800, whiteSpace:"nowrap",
                           color:V2.forestGreen }}>{m.mult.toFixed(2)}×</div>
                       </div>
                     ))}
