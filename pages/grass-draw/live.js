@@ -7,7 +7,9 @@ import { V2, V2Styles, V2GlobalCSS } from "../../utils/v2Theme";
 import { SiteLinks, SiteMobileMenu } from "../../components/SiteMenu";
 import Ico from "../../components/Ico";
 
-const ICON = { grass_score: "⚡", shield: "🛡️", profile_pack: "🎨", nft: "🖼️" };
+const PRIZE_ART = { grass_score: "/badges/grass-score-2.png", shield: "/wheel/shield.png", profile_pack: "/wheel/pack-retro-covers.png", nft: "/wheel/nft.png" };
+const prizeArt = (t) => PRIZE_ART[t] || "/wheel/grass-tickets.png";
+const CONFETTI = Array.from({ length: 44 }, (_, i) => ({ l: (i * 23) % 100, d: 2.6 + (i % 6) * 0.4, dl: (i % 9) * 0.18, c: ["#7dc832", "#f6b93b", "#f9d06b", "#cfeeb0", "#ffffff"][i % 5], r: (i * 47) % 360 }));
 const fmtClock = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
@@ -78,14 +80,33 @@ export default function GrassDrawLive() {
     .gdl-card.fresh { animation: gdlPop .7s cubic-bezier(.2,1.2,.3,1) both, gdlGlow 2.4s ease-in-out 2; border-color: ${V2.borderGold}; }
     .gdl-av { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; background: #e6f2dc; flex: none;
       display: flex; align-items: center; justify-content: center; font-size: 24px; }
-    @media (prefers-reduced-motion: reduce) { .gdl-chip, .gdl-swirl, .gdl-card.fresh { animation: none !important; } }
+    .gdl-stage::after { content:""; position:absolute; inset:0; pointer-events:none;
+      background: radial-gradient(circle at 20% 110%, rgba(125,200,50,.22), transparent 45%), radial-gradient(circle at 85% -10%, rgba(249,208,107,.18), transparent 40%); }
+    .gdl-live { display:inline-flex; align-items:center; gap:8px; margin-bottom:12px; padding:5px 14px; border-radius:99px; font-size:11px; font-weight:800; letter-spacing:.18em; text-transform:uppercase;
+      background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.25); }
+    .gdl-dot { width:9px; height:9px; border-radius:50%; background:#ff5a4d; animation:gdlPulse 1.2s ease-in-out infinite; }
+    @keyframes gdlPulse { 0%,100% { box-shadow:0 0 0 0 rgba(255,90,77,.7);} 50% { box-shadow:0 0 0 8px rgba(255,90,77,0);} }
+    .gdl-tick { display:inline-block; animation:gdlTick 1s ease-out; }
+    @keyframes gdlTick { 0% { transform:scale(1.5); opacity:.2; } 100% { transform:scale(1); opacity:1; } }
+    .gdl-prize { width:clamp(110px,26vw,170px); height:clamp(110px,26vw,170px); object-fit:contain; margin:6px auto 0; display:block;
+      filter:drop-shadow(0 0 28px rgba(249,208,107,.6)); animation:gdlPop .8s cubic-bezier(.2,1.2,.3,1) both; }
+    .gdl-name { animation:gdlPop .7s cubic-bezier(.2,1.2,.3,1) both; text-shadow:0 0 30px rgba(249,208,107,.55); }
+    .gdl-conf { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+    .gdl-conf i { position:absolute; top:-14px; width:9px; height:15px; border-radius:2px; animation:gdlFall var(--d) linear var(--dl) infinite; }
+    @keyframes gdlFall { 0% { transform:translateY(0) rotate(var(--r)); opacity:1; } 100% { transform:translateY(420px) rotate(calc(var(--r) + 540deg)); opacity:.9; } }
+    .gdl-spin { width:clamp(90px,20vw,130px); height:auto; display:block; margin:0 auto; animation:gdlTumble 1.6s linear infinite; filter:drop-shadow(0 0 24px rgba(125,200,50,.6)); }
+    @keyframes gdlTumble { to { transform:rotate(360deg); } }
+    .gdl-card.top { border-color:${V2.borderGold}; background:linear-gradient(180deg,#fffbea,#fff); }
+    .gdl-card img.gdl-pz { width:52px; height:52px; object-fit:contain; flex:none; }
+    @media (prefers-reduced-motion: reduce) { .gdl-conf, .gdl-dot, .gdl-spin, .gdl-prize, .gdl-name, .gdl-tick { animation: none !important; }
+      .gdl-chip, .gdl-swirl, .gdl-card.fresh { animation: none !important; } }
   `;
 
   const Stage = () => {
     if (!data && !err) return <div className="gdl-stage"><div className="gdl-sub">Loading…</div></div>;
     if (err && !data) return <div className="gdl-stage"><div className="gdl-sub">Couldn't reach the draw. Retrying…</div></div>;
     if (phase === "none") return (
-      <div className="gdl-stage"><div style={{ fontSize: 54 }}><Ico n="🍃" size={22} /></div>
+      <div className="gdl-stage"><img className="gdl-spin" src="/wheel/grass-tickets.png" alt="" style={{ animation:"none", opacity:.85 }} />
         <div className="gdl-big" style={{ fontSize: "clamp(28px,7vw,48px)", marginTop: 10 }}>No live draw right now</div>
         <div className="gdl-sub">We'll announce the next one. Keep earning tickets.</div></div>);
     const chips = (pool.length ? pool : []).slice(0, 36);
@@ -98,24 +119,29 @@ export default function GrassDrawLive() {
             ))}
           </div>)}
         <div style={{ position: "relative" }}>
-          <div className="gdl-sub" style={{ marginBottom: 14 }}>{data.title}</div>
+          <div className="gdl-live">{phase === "done" ? "Draw complete" : ["intro","revealing","countdown"].includes(phase) ? <><span className="gdl-dot" />Live now</> : "Coming up"}</div>
+          <div className="gdl-sub" style={{ marginBottom: 14, marginTop: 0 }}>{data.title}</div>
           {phase === "scheduled" && (<>
             <div className="gdl-big">{untilStart != null ? fmtClock(untilStart) : "Soon"}</div>
             <div className="gdl-sub">{untilStart != null && untilStart > 0 ? "until the draw goes live" : "Starting any moment"}</div></>)}
           {phase === "countdown" && (<>
-            <div className="gdl-big">{Math.max(1, Math.ceil((untilGo ?? 0) / 1000))}</div>
+            <div className="gdl-big gdl-tick" key={Math.max(1, Math.ceil((untilGo ?? 0) / 1000))} style={{ fontSize:"clamp(80px,22vw,160px)" }}>{Math.max(1, Math.ceil((untilGo ?? 0) / 1000))}</div>
             <div className="gdl-sub">Get ready</div></>)}
           {phase === "intro" && (<>
-            <div style={{ fontSize: 72 }} className="gdl-swirl"><Ico n="🍃" size={22} /></div>
+            <img className="gdl-spin" src="/wheel/grass-tickets.png" alt="" />
             <div className="gdl-big" style={{ fontSize: "clamp(30px,8vw,56px)", marginTop: 8 }}>Drawing…</div>
             <div className="gdl-sub">{data.total} winner{data.total === 1 ? "" : "s"} to be revealed</div></>)}
           {phase === "revealing" && last && (<>
             <div className="gdl-sub">Reveal {last.n} of {data.total}</div>
-            <div className="gdl-big" style={{ fontSize: "clamp(30px,8vw,64px)", marginTop: 10, wordBreak: "break-word" }}>@{last.username}</div>
-            <div style={{ fontSize: 22, marginTop: 10 }}>{ICON[last.prize_type] || "🎁"} {last.prize}</div>
+            <div className="gdl-conf" key={`c${last.n}`} aria-hidden="true">
+              {CONFETTI.map((c, i) => <i key={i} style={{ left: `${c.l}%`, background: c.c, "--d": `${c.d}s`, "--dl": `${c.dl}s`, "--r": `${c.r}deg` }} />)}</div>
+            <img key={`p${last.n}`} className="gdl-prize" src={prizeArt(last.prize_type)} alt="" />
+            <div key={`n${last.n}`} className="gdl-big gdl-name" style={{ fontSize: "clamp(30px,8vw,64px)", marginTop: 10, wordBreak: "break-word" }}>@{last.username}</div>
+            <div style={{ fontSize: 22, marginTop: 10, fontWeight: 700, color: "#f9d06b" }}>{last.prize}</div>
             {last.chance_pct != null && <div className="gdl-sub">Held {last.entries} entries · {last.chance_pct}% of the pool</div>}</>)}
           {phase === "done" && (<>
-            <div style={{ fontSize: 54 }}><Ico n="🎉" size={22} /></div>
+            <div className="gdl-conf" aria-hidden="true">{CONFETTI.map((c, i) => <i key={i} style={{ left: `${c.l}%`, background: c.c, "--d": `${c.d + 1}s`, "--dl": `${c.dl}s`, "--r": `${c.r}deg` }} />)}</div>
+            <img className="gdl-prize" src="/badges/draw-winner-1.png" alt="" />
             <div className="gdl-big" style={{ fontSize: "clamp(32px,8vw,60px)", marginTop: 8 }}>Congratulations!</div>
             <div className="gdl-sub">{data.total} winners · see the full list below</div></>)}
         </div>
@@ -157,11 +183,11 @@ export default function GrassDrawLive() {
               </div>
               <div style={{ display: "grid", gap: 10 }}>
                 {[...winners].reverse().map((w) => (
-                  <div key={w.n} className={`gdl-card${w.n === fresh && phase === "revealing" ? " fresh" : ""}`}>
-                    {w.avatar_url ? <img className="gdl-av" src={w.avatar_url} alt="" /> : <div className="gdl-av">{ICON[w.prize_type] || "🎁"}</div>}
+                  <div key={w.n} className={`gdl-card${w.n === fresh && phase === "revealing" ? " fresh" : ""}${w.prize_type === "nft" ? " top" : ""}`}>
+                    {w.avatar_url ? <img className="gdl-av" src={w.avatar_url} alt="" /> : <img className="gdl-pz" src={prizeArt(w.prize_type)} alt="" />}
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <Link href={`/u/${w.username}`} style={{ fontWeight: 700, color: V2.forestGreen, textDecoration: "none", wordBreak: "break-word" }}>@{w.username}</Link>
-                      <div style={{ fontSize: 13, color: V2.forestLight }}>{ICON[w.prize_type] || "🎁"} {w.prize}</div>
+                      <div style={{ fontSize: 13, color: V2.forestLight }}>{w.prize}</div>
                       {viewer && viewer === String(w.username).toLowerCase() && (
                         <Link href={`/grass-draw/winner/${w.username}`} style={{ display: "inline-block", marginTop: 6, fontSize: 12, fontWeight: 800, color: V2.forestGreen, background: "#f9d06b", borderRadius: 999, padding: "6px 12px", textDecoration: "none" }}><Ico inline n="🎉" size={18} />Share your win</Link>
                       )}

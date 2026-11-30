@@ -37,6 +37,17 @@ async function renderWinCard({ username, avatarUrl, win, totalWins }) {
   const g = drawFrame(ctx, W, H, a, "GRASS DRAW WINNER");
   const { cx, PX, PW } = g;
 
+  // confetti + sparkle burst behind the content (deterministic, so the card is the same every time)
+  ctx.save();
+  const cols = ["#7dc832", "#f6b93b", "#f9d06b", "#a6dd6a", "#ffd9a0"];
+  for (let i = 0; i < 70; i++) {
+    const x = 90 + ((i * 197) % 900), y = 120 + ((i * 331) % 1000);
+    if ((y < 470 && x > 215 && x < 865) || (y >= 470 && x > 370 && x < 710 && y < 700) || y > 690) continue; // keep text and logo clear
+    ctx.save(); ctx.translate(x, y); ctx.rotate(((i * 53) % 360) * Math.PI / 180); ctx.globalAlpha = 0.5;
+    ctx.fillStyle = cols[i % cols.length]; ctx.fillRect(-5, -9, 10, 18); ctx.restore();
+  }
+  ctx.restore();
+
   // cycle pill
   const pal = TIER_PAL[4], cyc = String(win.cycle_name || "").toUpperCase(), pw0 = 600, py0 = 386;
   glossPill(ctx, cx - pw0 / 2, py0, pw0, 66, pal);
@@ -44,7 +55,7 @@ async function renderWinCard({ username, avatarUrl, win, totalWins }) {
   fitText(ctx, cyc, pw0 - 60, 36, 22); ctx.textAlign = "center"; ctx.fillText(cyc, cx + 1, py0 + 46); ctx.restore();
 
   // avatar
-  const AY = 556, AR = 84;
+  const AY = 540, AR = 64;
   ctx.save(); ctx.shadowColor = "rgba(246,185,59,.7)"; ctx.shadowBlur = 28; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, AY, AR + 12, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   ctx.save(); ctx.beginPath(); ctx.arc(cx, AY, AR, 0, Math.PI * 2); ctx.clip();
   let drew = false;
@@ -52,22 +63,24 @@ async function renderWinCard({ username, avatarUrl, win, totalWins }) {
   if (!drew) { ctx.fillStyle = "#e3f3d4"; ctx.fillRect(cx - AR, AY - AR, AR * 2, AR * 2); const lg = a.extra[0]; if (lg) ctx.drawImage(lg, cx - 60, AY - 60, 120, 120); }
   ctx.restore();
   ctx.lineWidth = 8; ctx.strokeStyle = GOLD; ctx.beginPath(); ctx.arc(cx, AY, AR + 2, 0, Math.PI * 2); ctx.stroke();
-  ctx.fillStyle = INK2; fitText(ctx, `@${username}`, 860, 62, 36); ctx.fillText(`@${username}`, cx, AY + AR + 68);
+  ctx.fillStyle = INK2; fitText(ctx, `@${username}`, 860, 58, 34); ctx.fillText(`@${username}`, cx, AY + AR + 62);
 
   // prize capsule
-  const px = PX + 44, pw = PW - 88, py = 752, ph = 178;
+  const px = PX + 40, pw = PW - 80, py = 686, ph = 262;
   ctx.save(); ctx.shadowColor = "rgba(26,74,10,.2)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
   const gr = ctx.createLinearGradient(0, py, 0, py + ph); gr.addColorStop(0, "#fffef6"); gr.addColorStop(1, "#f6edcf"); ctx.fillStyle = gr; rrP(ctx, px, py, pw, ph, 50); ctx.fill(); ctx.restore();
   ctx.lineWidth = 5; ctx.strokeStyle = GOLD; rrP(ctx, px, py, pw, ph, 50); ctx.stroke();
   ctx.lineWidth = 2; ctx.strokeStyle = "rgba(31,107,18,.35)"; rrP(ctx, px + 9, py + 9, pw - 18, ph - 18, 42); ctx.stroke();
   let textCx = cx;
   const im = art ? a.extra[1] : null;
-  if (im) { const s = 140, k = Math.min(s / im.width, s / im.height);
-    ctx.drawImage(im, px + 40 + (s - im.width * k) / 2, py + (ph - im.height * k) / 2, im.width * k, im.height * k); textCx = px + 40 + s + (pw - 40 - s - 20) / 2; }
+  if (im) { const s = 196, k = Math.min(s / im.width, s / im.height), ax = px + 34 + s / 2, ay = py + ph / 2;
+    const gl = ctx.createRadialGradient(ax, ay, 10, ax, ay, 150); gl.addColorStop(0, "rgba(246,185,59,.65)"); gl.addColorStop(1, "rgba(246,185,59,0)");
+    ctx.save(); ctx.fillStyle = gl; ctx.fillRect(ax - 150, ay - 150, 300, 300); ctx.restore();
+    ctx.drawImage(im, ax - im.width * k / 2, ay - im.height * k / 2, im.width * k, im.height * k); textCx = px + 34 + s + (pw - 34 - s - 24) / 2; }
   ctx.textAlign = "center";
-  ctx.font = `800 22px ${NUN}`; ctx.fillStyle = "#b8741a"; ctx.letterSpacing = "8px"; ctx.fillText("WON", textCx + 4, py + 56); ctx.letterSpacing = "0px";
-  ctx.fillStyle = INK2; fitText(ctx, win.prize, pw - (im ? 290 : 120), 62, 30); ctx.fillText(win.prize, textCx, py + 118);
-  ctx.font = `700 22px ${NUN}`; ctx.fillStyle = "#2d5a1a"; ctx.fillText("Weighted random draw", textCx, py + 154);
+  ctx.font = `800 26px ${NUN}`; ctx.fillStyle = "#b8741a"; ctx.letterSpacing = "10px"; ctx.fillText("WON", textCx + 5, py + 82); ctx.letterSpacing = "0px";
+  ctx.fillStyle = INK2; fitText(ctx, win.prize, pw - (im ? 300 : 120), 78, 32); ctx.fillText(win.prize, textCx, py + 158);
+  ctx.font = `700 24px ${NUN}`; ctx.fillStyle = "#2d5a1a"; ctx.fillText("Weighted random draw", textCx, py + 204);
 
   // stats
   const stats = [];
@@ -75,14 +88,14 @@ async function renderWinCard({ username, avatarUrl, win, totalWins }) {
   if (win.chance_pct != null) stats.push({ v: `${win.chance_pct}%`, l: "CHANCE OF WINNING" });
   if (totalWins > 1) stats.push({ v: String(totalWins), l: "DRAW WINS" });
   if (stats.length) {
-    const gap = 18, sw = (pw - gap * (stats.length - 1)) / stats.length, sy = py + ph + 22, sh = 112;
+    const gap = 18, sw = (pw - gap * (stats.length - 1)) / stats.length, sy = py + ph + 18, sh = 104;
     stats.forEach((st, i) => {
       const x = px + i * (sw + gap), mx = x + sw / 2;
       ctx.save(); ctx.shadowColor = "rgba(26,74,10,.16)"; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
       const sg = ctx.createLinearGradient(0, sy, 0, sy + sh); sg.addColorStop(0, "#fffef6"); sg.addColorStop(1, "#f6edcf"); ctx.fillStyle = sg; rrP(ctx, x, sy, sw, sh, 30); ctx.fill(); ctx.restore();
       ctx.lineWidth = 4; ctx.strokeStyle = GREEN; rrP(ctx, x, sy, sw, sh, 30); ctx.stroke();
-      ctx.fillStyle = INK2; fitText(ctx, st.v, sw - 30, 52, 28); ctx.fillText(st.v, mx, sy + 58);
-      ctx.font = `800 17px ${NUN}`; ctx.fillStyle = GREEN; ctx.letterSpacing = "3px"; ctx.fillText(st.l, mx + 1, sy + 92); ctx.letterSpacing = "0px";
+      ctx.fillStyle = INK2; fitText(ctx, st.v, sw - 30, 52, 28); ctx.fillText(st.v, mx, sy + 54);
+      ctx.font = `800 17px ${NUN}`; ctx.fillStyle = GREEN; ctx.letterSpacing = "3px"; ctx.fillText(st.l, mx + 1, sy + 86); ctx.letterSpacing = "0px";
     });
   }
   drawFooter(ctx, W, H, a, g, { leftLabel: "CERTIFIED BY", leftText: "Touch Grass", rightText: todayStr() });
@@ -110,14 +123,17 @@ export default function GrassDrawWinnerPage() {
       .then((j) => { setData(j); if (j.wins?.length) setSel(j.wins[0]); }).catch(() => setData({ wins: [] }));
   }, [username]);
 
-  const generate = useCallback(async () => {
+  const generate = useCallback(async (silent) => {
     if (!sel) return; setBusy(true); setPreview(null);
     try {
       setPreview(await renderWinCard({ username, avatarUrl: data.avatar_url, win: sel, totalWins: data.wins.length }));
-      try { await navigator.clipboard.writeText(caption(sel)); setCopied(true); setTimeout(() => setCopied(false), 3000); } catch {}
+      if (!silent) { try { await navigator.clipboard.writeText(caption(sel)); setCopied(true); setTimeout(() => setCopied(false), 3000); } catch {} }
     } catch (e) { console.error("win card", e); }
     setBusy(false);
   }, [sel, data, username]);
+
+  // Build the card as soon as a win is selected, so the winner lands on the finished card
+  useEffect(() => { if (sel && data) generate(true); }, [sel, data, generate]);
 
   const copyCap = async () => { if (!sel) return; try { await navigator.clipboard.writeText(caption(sel)); setCopied(true); setTimeout(() => setCopied(false), 3000); } catch {} };
   const share = async () => {
@@ -188,7 +204,7 @@ export default function GrassDrawWinnerPage() {
                 <div style={{ fontFamily: V2.fontSerif, fontSize: 26, fontWeight: 700, color: V2.forestGreen, marginTop: 4 }}>{sel.prize}</div>
                 {sel.entries && <div style={{ fontSize: 13, color: V2.forestLight, fontWeight: 600, marginTop: 4 }}>{sel.entries.toLocaleString()} entries{sel.chance_pct != null ? ` · ${sel.chance_pct}% chance` : ""}</div>}
               </section>)}
-            {!preview && <button className="btn btn-main" onClick={generate} disabled={busy} style={{ marginBottom: 16 }}>{busy ? "Generating…" : "✦ Generate Winner Card"}</button>}
+            {!preview && <div style={{ textAlign: "center", fontWeight: 700, color: V2.forestLight, padding: "28px 0" }}>{busy ? "Building your winner card…" : <button className="btn btn-main" onClick={() => generate(false)}>Build Winner Card</button>}</div>}
             {copied && <div role="status" style={{ textAlign: "center", fontSize: 13, fontWeight: 700, color: V2.grassDark, padding: "8px 0", marginBottom: 8 }}>✓ Caption copied — ready to paste when you share!</div>}
             {preview && (
               <div style={{ marginBottom: 16 }}>
@@ -198,8 +214,8 @@ export default function GrassDrawWinnerPage() {
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   <button className="btn btn-main" onClick={share}>{isMob && navigator.share ? "Share Winner Card" : "Download Winner Card"}</button>
                   <button className="btn btn-soft" onClick={shareX}>𝕏 Post on X</button>
-                  <button className="btn btn-soft" onClick={copyCap}>{copied ? "✓ Caption Copied!" : "📋 Copy Caption"}</button>
-                  <button className="btn btn-ghost" onClick={() => setPreview(null)}>Regenerate</button>
+                  <button className="btn btn-soft" onClick={copyCap}>{copied ? "✓ Caption Copied!" : "Copy Caption"}</button>
+                  <button className="btn btn-ghost" onClick={() => generate(true)}>Regenerate</button>
                 </div>
               </div>)}
           </>)}
