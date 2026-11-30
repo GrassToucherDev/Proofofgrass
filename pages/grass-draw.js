@@ -53,6 +53,26 @@ function GdArt({ icon, size, inline }) {
   return <span style={{ fontSize:Math.round(size*0.62), lineHeight:1 }}>{icon}</span>;
 }
 
+// Live countdown to the end of the cycle (draw day), ticks every second
+function Countdown({ endsAt }) {
+  const [now, setNow] = useState(null);
+  useEffect(() => { setNow(Date.now()); const i = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(i); }, []);
+  if (!endsAt || now === null) return null;
+  const ms = Math.max(0, new Date(endsAt).getTime() - now);
+  const s = Math.floor(ms / 1000);
+  const parts = [["Days", Math.floor(s / 86400)], ["Hours", Math.floor((s % 86400) / 3600)], ["Min", Math.floor((s % 3600) / 60)], ["Sec", s % 60]];
+  return (
+    <div className="gd-cd" role="timer" aria-label="Time until the draw">
+      {parts.map(([l, v]) => (
+        <div key={l} className="gd-cd-tile">
+          <div className="gd-cd-num">{String(v).padStart(2, "0")}</div>
+          <div className="gd-cd-lab">{l}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function StatCard({ icon, value, label, sub, accent, loading }) {
   return (
     <div style={{ flex:1, minWidth:0, textAlign:"center", padding:"16px 10px",
@@ -72,14 +92,14 @@ function StatCard({ icon, value, label, sub, accent, loading }) {
   );
 }
 
-function RewardCard({ icon, name, desc, winners, accent, isNFT }) {
+function RewardCard({ icon, name, desc, winners, accent, isNFT, i = 0 }) {
   return (
-    <div style={{ background:"white", borderRadius:16, padding:"20px 16px",
+    <div className={`gd-reward gd-rise${isNFT ? " gold" : ""}`} style={{ "--glow": isNFT ? "rgba(232,160,32,.38)" : "rgba(125,200,50,.3)", animationDelay:`${i * 90}ms`, background:"white", borderRadius:16, padding:"20px 16px",
       border:`1.5px solid ${accent||V2.borderSoft}`,
       boxShadow:"0 2px 16px rgba(26,74,10,0.08)",
       display:"flex", flexDirection:"column", alignItems:"center",
       textAlign:"center", gap:10, flex:1, minWidth:0 }}>
-      <div style={{ lineHeight:1 }}><GdArt icon={icon} size={80} /></div>
+      <div className="gd-art" style={{ lineHeight:1, position:"relative" }}><GdArt icon={icon} size={88} /></div>
       <div style={{ fontSize:15, fontWeight:800, color:V2.forestGreen }}>{name}</div>
       <div style={{ fontSize:12, color:V2.textMuted, lineHeight:1.5 }}>{desc}</div>
       <div style={{ marginTop:"auto", fontSize:13, fontWeight:700,
@@ -220,16 +240,44 @@ export default function GrassDraw() {
     fetchUserData();
   }, [cycle, username, fetchUserData]);
 
-  const daysRemaining = cycle
-    ? Math.max(0, Math.ceil((new Date(cycle.ends_at) - new Date()) / 86400000))
-    : 0;
-
   const fmtDate = (d) => d ? new Date(d).toLocaleDateString("en-US", { month:"short", day:"numeric", year:"numeric" }) : "";
   const multiplier = getMultiplier(streak);
 
   const css = V2GlobalCSS + `
     .gd-reward-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
     .gd-stats-row { display:flex; gap:10px; }
+    .gd-cd-head { font-size:12px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; color:${V2.grassGreen}; margin-bottom:10px; }
+    .gd-cd { display:flex; gap:10px; }
+    .gd-cd-tile { min-width:68px; padding:12px 10px 9px; text-align:center; border-radius:14px; color:#f3ffe6;
+      background:linear-gradient(160deg,#1f5c10,#0d2a05); box-shadow:0 6px 18px rgba(13,42,5,.28), inset 0 1px 0 rgba(255,255,255,.15); }
+    .gd-cd-num { font-family:${V2.fontSerif}; font-weight:700; font-size:clamp(26px,5vw,38px); line-height:1; font-variant-numeric:tabular-nums; }
+    .gd-cd-lab { margin-top:5px; font-size:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; opacity:.7; }
+    .gd-cd-range { margin-top:12px; font-size:12px; font-weight:600; color:${V2.forestGreen}; opacity:.75; }
+    @keyframes gdRise { from { opacity:0; transform:translateY(18px); } to { opacity:1; transform:none; } }
+    @keyframes gdGold { 0%,100% { box-shadow:0 2px 16px rgba(200,168,75,.18); } 50% { box-shadow:0 4px 30px rgba(200,168,75,.5); } }
+    @keyframes gdBob { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }
+    .gd-rise { animation:gdRise .6s cubic-bezier(.2,.8,.3,1) both; }
+    .gd-reward { position:relative; overflow:hidden; transition:transform .2s, box-shadow .2s; }
+    .gd-reward:hover { transform:translateY(-4px); box-shadow:0 10px 30px rgba(26,74,10,.16) !important; }
+    .gd-reward .gd-art { animation:gdBob 4.5s ease-in-out infinite; }
+    .gd-reward::before { content:""; position:absolute; left:50%; top:46px; width:150px; height:150px; transform:translateX(-50%);
+      background:radial-gradient(circle, var(--glow,rgba(125,200,50,.3)) 0%, transparent 68%); pointer-events:none; }
+    .gd-reward.gold { background:linear-gradient(180deg,#fffbea,#fff) !important; animation:gdGold 3.2s ease-in-out infinite; }
+    .gd-ticket { position:relative; border-radius:22px; overflow:hidden; background:white; border:1px solid ${V2.borderSoft}; box-shadow:0 8px 32px rgba(26,74,10,.14); margin-bottom:20px; }
+    .gd-ticket-top { display:flex; align-items:center; gap:18px; flex-wrap:wrap; padding:22px 24px; color:#f3ffe6;
+      background:radial-gradient(circle at 15% 0%,#2f7a18 0%,#0d2a05 75%); }
+    .gd-ticket-total { font-family:${V2.fontSerif}; font-weight:700; font-size:clamp(52px,9vw,80px); line-height:1; }
+    .gd-ticket-lab { font-size:11px; font-weight:700; letter-spacing:.16em; text-transform:uppercase; opacity:.75; margin-top:6px; }
+    .gd-ticket-body { padding:18px 24px 22px; position:relative; }
+    .gd-ticket-body::before { content:""; position:absolute; left:14px; right:14px; top:0; border-top:2px dashed ${V2.borderSoft}; }
+    .gd-notch { position:absolute; top:-1px; width:22px; height:22px; border-radius:50%; background:#e8f4fd; transform:translateY(-50%); }
+    .gd-pod { display:grid; grid-template-columns:1fr 1.15fr 1fr; gap:10px; align-items:end; padding:22px 20px 6px; }
+    .gd-pod-col { text-align:center; min-width:0; }
+    .gd-pod-name { font-size:13px; font-weight:700; color:${V2.forestGreen}; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin:6px 0 2px; }
+    .gd-pod-block { border-radius:12px 12px 0 0; padding:10px 4px 12px; color:#fff; font-family:${V2.fontSerif}; font-weight:700; font-size:22px; }
+    .gd-pod-block small { display:block; font-family:${V2.fontSans}; font-size:9px; letter-spacing:.1em; text-transform:uppercase; opacity:.85; font-weight:700; }
+    @media (prefers-reduced-motion: reduce) { .gd-rise, .gd-reward .gd-art, .gd-reward.gold { animation:none !important; } }
+    @media(max-width:600px) { .gd-cd { gap:6px; } .gd-cd-tile { min-width:0; flex:1; padding:10px 4px 8px; } .gd-ticket-top { padding:18px; } .gd-ticket-body { padding:16px 14px 18px; } .gd-pod { padding:16px 8px 4px; gap:6px; } }
     @media(max-width:900px) { .gd-reward-grid { grid-template-columns:repeat(2,1fr) !important; } }
     @media(max-width:600px) {
       .gd-reward-grid { grid-template-columns:repeat(2,1fr) !important; }
@@ -272,16 +320,16 @@ export default function GrassDraw() {
         {liveShow && (
           <Link href="/grass-draw/live" style={{ display:"block", textAlign:"center", padding:"12px 16px", textDecoration:"none",
             background:"linear-gradient(90deg,#0d2a05,#2d6b1a)", color:"#f3ffe6", fontWeight:700, fontSize:14 }}>
-            {liveShow.phase === "done" ? "🎉 See the winners from the live draw →"
-              : ["intro","revealing"].includes(liveShow.phase) ? "🔴 LIVE NOW — watch the Grass Draw →"
-              : "🍃 A live Grass Draw is coming up — watch it here →"}
+            {liveShow.phase === "done" ? "See the winners from the live draw →"
+              : ["intro","revealing"].includes(liveShow.phase) ? "LIVE NOW: watch the Grass Draw →"
+              : "A live Grass Draw is coming up: watch it here →"}
           </Link>
         )}
 
         {myWins.length > 0 && (
           <Link href={`/grass-draw/winner/${username}`} style={{ display:"block", textAlign:"center", padding:"12px 16px", textDecoration:"none",
             background:"linear-gradient(90deg,#f6b93b,#f9d06b)", color:"#0d2a05", fontWeight:800, fontSize:14 }}>
-            🎉 You won {myWins[0].prize}! Share your win →
+            You won {myWins[0].prize}! Share your win →
           </Link>
         )}
 
@@ -350,25 +398,10 @@ export default function GrassDraw() {
               Earn Grass Tickets through activity and win monthly rewards.
             </p>
 
-            {/* Date pills */}
-            <div style={{ display:"flex", gap:10, flexWrap:"wrap" }}>
-              <div style={{ display:"inline-flex", alignItems:"center", gap:8,
-                background:"rgba(255,255,255,0.85)", borderRadius:20, padding:"8px 16px",
-                border:`1px solid ${V2.borderSoft}`, fontSize:13, fontWeight:600,
-                color:V2.forestGreen, backdropFilter:"blur(8px)" }}>
-                📅 {cycle
-                  ? `${fmtDate(cycle.starts_at)} – ${fmtDate(cycle.ends_at)}`
-                  : "Loading cycle…"}
-              </div>
-              {cycle && (
-                <div style={{ display:"inline-flex", alignItems:"center", gap:8,
-                  background:"rgba(125,200,50,0.15)", borderRadius:20, padding:"8px 16px",
-                  border:`1px solid ${V2.borderGreen}`, fontSize:13, fontWeight:700,
-                  color:V2.grassGreen, backdropFilter:"blur(8px)" }}>
-                  ⏱ {daysRemaining} day{daysRemaining !== 1 ? "s" : ""} remaining
-                </div>
-              )}
-            </div>
+            {/* Cycle dates + live countdown */}
+            <div className="gd-cd-head">{cycle ? `Draw closes ${fmtDate(cycle.ends_at)}` : "Loading cycle…"}</div>
+            {cycle && <Countdown endsAt={cycle.ends_at} />}
+            {cycle && <div className="gd-cd-range">{fmtDate(cycle.starts_at)} – {fmtDate(cycle.ends_at)}</div>}
           </div>
         </div>
 
@@ -397,7 +430,7 @@ export default function GrassDraw() {
                 style={{ ...V2Styles.btnPrimary, fontSize:15, padding:"12px 28px",
                   opacity:(!username||!cycle)?0.5:1,
                   cursor:(!username||!cycle)?"default":"pointer", flexShrink:0 }}>
-                {loading ? "Loading…" : "Check My Entries 🌿"}
+                {loading ? "Loading…" : "Check My Entries"}
               </button>
             </div>
             {!cycle && (
@@ -409,36 +442,24 @@ export default function GrassDraw() {
 
           {/* ── MY ENTRIES PANEL ──────────────────────────────────────────── */}
           {searched && !error && (
-            <div style={{ background:"white", borderRadius:20, padding:"24px",
-              boxShadow:"0 4px 24px rgba(26,74,10,0.10)", border:`1px solid ${V2.borderSoft}`,
-              marginBottom:20 }}>
-              <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:20 }}>
-                <span style={{ fontSize:20 }}><Ico n="🌿" size={22} /></span>
-                <span style={{ fontSize:16, fontWeight:800, color:V2.forestGreen }}>My Entries</span>
-              </div>
-
-              <div style={{ display:"flex", gap:16, flexWrap:"wrap", marginBottom:20, alignItems:"flex-start" }}>
-                {/* Total entries — large */}
+            <div className="gd-ticket gd-rise">
+              <div className="gd-ticket-top">
                 <div className="gd-total" style={{ minWidth:140 }}>
+                  <div style={{ fontSize:12, fontWeight:800, letterSpacing:".16em", textTransform:"uppercase", opacity:.75, marginBottom:6 }}>
+                    {username ? `@${username}` : "My Entries"}
+                  </div>
                   {loading ? <Skel h={64} r={6} /> : (
                     <>
-                      <div style={{ fontFamily:V2.fontSerif, fontSize:"clamp(48px,8vw,72px)",
-                        fontWeight:700, color:V2.grassGreen, lineHeight:1 }}>
-                        {totals ? parseFloat(totals.total_active_entries).toFixed(2) : "0.00"}
-                      </div>
-                      <div style={{ fontSize:11, fontWeight:700, letterSpacing:"0.12em",
-                        textTransform:"uppercase", color:V2.midGray, marginTop:4 }}>
-                        Total Entries
-                      </div>
-                      <div style={{ marginTop:8, fontSize:12, fontWeight:600,
-                        color:V2.forestGreen, background:"rgba(125,200,50,0.1)",
-                        borderRadius:20, padding:"3px 12px", display:"inline-block" }}>
-                        Good luck! 🌿
-                      </div>
+                      <div className="gd-ticket-total">{totals ? parseFloat(totals.total_active_entries).toFixed(2) : "0.00"}</div>
+                      <div className="gd-ticket-lab">Total Entries in the Draw</div>
                     </>
                   )}
                 </div>
-
+                <div style={{ marginLeft:"auto", flexShrink:0 }} className="gd-ticket-art"><GdArt icon={ART.tickets} size={92} inline /></div>
+              </div>
+              <div className="gd-ticket-body">
+                <span className="gd-notch" style={{ left:-11 }} /><span className="gd-notch" style={{ right:-11 }} />
+              <div style={{ display:"flex", gap:16, flexWrap:"wrap", marginBottom:16, alignItems:"flex-start" }}>
                 {/* Stat cards */}
                 <div className="gd-stats-row" style={{ flex:1, minWidth:0 }}>
                   <StatCard icon={ART.proofs} label="From Proofs"
@@ -454,7 +475,7 @@ export default function GrassDraw() {
                     accent={multiplier > 1 ? V2.grassGreen : V2.midGray}
                     loading={loading} />
                   <StatCard icon={ART.token} label="Solana Wallet"
-                    value={walletOk ? "✓" : "—"}
+                    value={walletOk ? "Yes" : "No"}
                     sub={walletOk ? "Connected" : "Not connected"}
                     accent={walletOk ? V2.grassGreen : V2.midGray}
                     loading={loading} />
@@ -470,19 +491,19 @@ export default function GrassDraw() {
                   {totals.eligible ? (
                     <div style={{ display:"flex", alignItems:"center", gap:6,
                       fontSize:13, fontWeight:700, color:V2.grassGreen }}>
-                      <span>✅</span> NFT eligible
+                      NFT eligible
                     </div>
                   ) : (
                     <div style={{ fontSize:12, color:V2.midGray }}>
                       {totals.proof_day_count < 7
-                        ? `⏳ ${totals.proof_day_count}/7 proof days needed for eligibility`
+                        ? `${totals.proof_day_count}/7 proof days needed for eligibility`
                         : "Not yet eligible"}
                     </div>
                   )}
                   {walletOk && (
                     <div style={{ display:"flex", alignItems:"center", gap:6,
                       fontSize:13, fontWeight:600, color:V2.midGray }}>
-                      🖼 Screen Touchers &amp; more
+                      Screen Touchers &amp; more
                     </div>
                   )}
                 </div>
@@ -493,7 +514,7 @@ export default function GrassDraw() {
                 <div style={{ marginTop:12, padding:"12px 16px", borderRadius:12,
                   background:"rgba(230,80,80,0.08)", border:"1px solid rgba(230,80,80,0.3)",
                   fontSize:13, color:"#e05050" }}>
-                  ⚠️ Your entries have been removed for this draw cycle.
+                  Your entries have been removed for this draw cycle.
                 </div>
               )}
 
@@ -511,6 +532,7 @@ export default function GrassDraw() {
                   </Link>
                 </div>
               )}
+              </div>
             </div>
           )}
 
@@ -535,7 +557,7 @@ export default function GrassDraw() {
             </div>
 
             <div className="gd-reward-grid">
-              {rewardCards.map((r, i) => <RewardCard key={i} {...r} />)}
+              {rewardCards.map((r, i) => <RewardCard key={i} i={i} {...r} />)}
             </div>
 
             {/* Draw order info */}
@@ -544,7 +566,7 @@ export default function GrassDraw() {
               display:"flex", alignItems:"center", justifyContent:"space-between",
               flexWrap:"wrap", gap:10 }}>
               <div style={{ display:"flex", alignItems:"center", gap:8 }}>
-                <span style={{ fontSize:14 }}>ℹ️</span>
+                
                 <span style={{ fontSize:12, color:V2.textMuted }}>
                   Draw order: Score Boosts → Shields → Packs → NFTs
                 </span>
@@ -594,10 +616,29 @@ export default function GrassDraw() {
                   <div style={{ fontSize:14, color:V2.midGray }}>No entries yet this cycle.</div>
                 </div>
               ) : (
-                <div style={{ padding:"0 24px" }}>
+                <div>
+                  {lbData.length >= 3 && (() => {
+                    const spots = [[1, "linear-gradient(180deg,#a9b4a0,#7d8a74)", 74], [0, "linear-gradient(180deg,#e8b83a,#b88a14)", 100], [2, "linear-gradient(180deg,#c98a55,#9a6130)", 62]];
+                    return (
+                      <div className="gd-pod">
+                        {spots.map(([idx, bg, h]) => {
+                          const r = lbData[idx]; const isMe = username && r.username?.toLowerCase() === username.toLowerCase();
+                          return (
+                            <div key={idx} className="gd-pod-col">
+                              <GdArt icon={ART.winner} size={idx === 0 ? 56 : 42} />
+                              <div className="gd-pod-name" style={{ color:isMe?V2.grassGreen:V2.forestGreen }}>@{r.username}</div>
+                              <div className="gd-pod-block" style={{ background:bg, height:h }}>{parseFloat(r.total_active_entries||0).toFixed(1)}<small>#{idx+1} · entries</small></div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+                  <div style={{ padding:"0 24px" }}>
                   {lbData.map((row, i) => {
+                    if (lbData.length >= 3 && i < 3) return null;
                     const isMe = username && row.username?.toLowerCase() === username?.toLowerCase();
-                    const medal = i===0?"🥇":i===1?"🥈":i===2?"🥉":null;
+                    const medal = null;
                     const total = parseFloat(row.total_active_entries||0).toFixed(1);
                     const proof = parseFloat(row.proof_entries||0).toFixed(1);
                     const bonus = parseFloat(row.active_bonus_entries||0).toFixed(1);
@@ -635,6 +676,7 @@ export default function GrassDraw() {
                       </div>
                     );
                   })}
+                  </div>
                 </div>
               )}
               {username && totals && !lbData.find(r=>r.username?.toLowerCase()===username?.toLowerCase()) && (
@@ -650,7 +692,7 @@ export default function GrassDraw() {
             </div>
 
             <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:8 }}>
-              <span style={{ fontSize:20 }}><Ico n="🌿" size={22} /></span>
+              <GdArt icon={ART.streak} size={30} inline />
               <h2 style={{ fontFamily:V2.fontSans, fontSize:18, fontWeight:800, color:V2.forestGreen }}>
                 How It Works
               </h2>
@@ -711,7 +753,7 @@ export default function GrassDraw() {
           <div style={{ background:"white", borderRadius:20, padding:"24px",
             boxShadow:"0 2px 16px rgba(26,74,10,0.07)", border:`1px solid ${V2.borderSoft}` }}>
             <div style={{ display:"flex", alignItems:"center", gap:8, marginBottom:16 }}>
-              <span style={{ fontSize:18 }}>❓</span>
+              
               <h3 style={{ fontFamily:V2.fontSans, fontSize:16, fontWeight:800,
                 color:V2.grassGreen }}>Good to Know</h3>
             </div>
