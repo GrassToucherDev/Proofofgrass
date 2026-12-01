@@ -96,7 +96,7 @@ export default function RoadToWago() {
   const card = { background: "#fff", border: "2px solid #2b1700", boxShadow: "0 4px 0 rgba(43,23,0,.22)", borderRadius: 16, padding: 18 };
 
   return (
-    <div style={{ minHeight: "100vh", background: "radial-gradient(ellipse 120% 420px at 50% 0, #ffb347 0, rgba(255,179,71,0) 70%), linear-gradient(180deg, #ff8a1f 0, #ff9a35 55%, #ffb25c 100%)", fontFamily: V2.fontSans, color: "#1f2d17" }}>
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "radial-gradient(ellipse 120% 420px at 50% 0, #ffb347 0, rgba(255,179,71,0) 70%), linear-gradient(180deg, #ff8a1f 0, #ff9a35 55%, #ffb25c 100%)", fontFamily: V2.fontSans, color: "#1f2d17" }}>
       <Head><title>Road to WAGO | Proof of Grass</title></Head>
       <style>{V2GlobalCSS + `
         .rw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -137,17 +137,37 @@ export default function RoadToWago() {
         @media(max-width:480px){.rw-road-labels span{font-size:10.5px;white-space:normal;width:60px}}
         .rw-spots{height:8px;border-radius:5px;background:#e6efd9;overflow:hidden;margin-top:6px}
         .rw-spots i{display:block;height:100%;background:#e8b83a}
+        .rw-card{position:relative}
+        .rw-tuft::before{content:"";position:absolute;top:-30px;right:22px;width:46px;height:40px;background:var(--tuft) center bottom/contain no-repeat;transform-origin:50% 100%;animation:rwSway 4.2s ease-in-out infinite;pointer-events:none}
+        .rw-tuft.l::before{right:auto;left:26px;animation-delay:-1.6s}
+        .rw-t1{--tuft:url(/road/grass/tuft1.png)}.rw-t2{--tuft:url(/road/grass/tuft2.png)}.rw-t3{--tuft:url(/road/grass/tuft3.png)}
+        .rw-t2::before{width:62px;height:38px}
+        @keyframes rwSway{50%{rotate:4deg}}
+        .rw-ground{position:relative;flex:none;margin-top:30px;aspect-ratio:1600/465;max-height:200px;background:url(/road/grass/hill.webp) center bottom/100% 100% no-repeat;pointer-events:none}
+        .rw-ground2{flex:none;height:30px;margin-top:-2px;background:#165b04}
+        .rw-ground img{position:absolute;bottom:34%;height:auto}
+        .rw-g-daisy{left:7%;width:clamp(34px,8vw,58px)}
+        .rw-g-mush{right:9%;width:clamp(38px,9vw,64px);bottom:30%!important}
+        .rw-g-clover{left:46%;width:clamp(26px,6vw,42px);bottom:26%!important}
+        .rw-hero .rw-fly{position:absolute;right:5%;top:7%;width:clamp(38px,9vw,60px);height:auto;animation:rwFly 6s ease-in-out infinite;pointer-events:none;z-index:2}
+        @keyframes rwFly{0%,100%{transform:translate(0,0) rotate(-6deg)}25%{transform:translate(-14px,8px) rotate(5deg)}50%{transform:translate(-4px,18px) rotate(-3deg)}75%{transform:translate(10px,6px) rotate(6deg)}}
+        .rw-spotsw{position:relative;margin-top:26px}
+        .rw-bug{position:absolute;bottom:9px;width:26px;height:auto;animation:rwBug 16s linear infinite alternate;pointer-events:none}
+        @keyframes rwBug{from{left:0}to{left:calc(100% - 26px)}}
+        @media(prefers-reduced-motion:reduce){.rw-tuft::before,.rw-fly,.rw-bug{animation:none}}
         .rw-ico{width:52px;height:52px;flex:none}
         .rw-path{cursor:pointer;transition:transform .2s,box-shadow .2s}
         .rw-path:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(26,74,10,.12)}
       `}</style>
-      <div style={{ maxWidth: 760, margin: "0 auto", padding: "20px 16px 60px" }}>
+      <div style={{ maxWidth: 760, width: "100%", boxSizing: "border-box", margin: "0 auto", padding: "20px 16px 24px", flex: 1 }}>
         <div className="rw-nav" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
           <SiteLinks username={username} /><SiteMobileMenu username={username} />
         </div>
         <div className="rw-hero">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/road/banner.jpg" alt="WAGO walking the road toward the sunrise" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="rw-fly" src="/road/grass/butterfly.png" alt="" />
           <div className="rw-hero-text">
             <h1>Road to WAGO</h1>
             <p>Pick a path. Finish it and a free WAGO Origins mint spot is yours.</p>
@@ -191,7 +211,8 @@ export default function RoadToWago() {
         {st?.open && (
           <div style={{ fontSize: 14, marginBottom: 14, fontWeight: 700, color: "#2b1700" }}>
             {left} of {st.settings.mint_cap} free spots left. Closes {ends}.
-            <div className="rw-spots" role="img" aria-label="Free spots claimed"><i style={{ width: `${Math.min(100, Math.round(((st.claimed_total || 0) / (st.settings.mint_cap || 1)) * 100))}%` }} /></div>
+            <div className="rw-spotsw">{/* eslint-disable-next-line @next/next/no-img-element */}<img className="rw-bug" src="/road/grass/ladybug.png" alt="" />
+            <div className="rw-spots" role="img" aria-label="Free spots claimed"><i style={{ width: `${Math.min(100, Math.round(((st.claimed_total || 0) / (st.settings.mint_cap || 1)) * 100))}%` }} /></div></div>
           </div>
         )}
 
@@ -201,10 +222,10 @@ export default function RoadToWago() {
               <button disabled={busy} onClick={() => post("/api/road/join", {})} style={{ marginBottom: 14, padding: "12px 20px", borderRadius: 10, border: 0, background: V2.forestGreen, color: "#fff", fontWeight: 800, fontSize: 15, cursor: "pointer" }}>Start the road</button>
             )}
             <div className="rw-grid">
-              {ORDER.map((k) => {
+              {ORDER.map((k, i) => {
                 const p = st.paths[k], mine = st.path === k;
                 return (
-                  <div key={k} className={st.joined && !p.done ? "rw-path" : ""} onClick={() => st.joined && st.open && !p.done && !mine && post("/api/road/join", { path: k })}
+                  <div key={k} className={"rw-card rw-tuft rw-t" + (i % 3 + 1) + (i % 2 ? " l" : "") + (st.joined && !p.done ? " rw-path" : "")} onClick={() => st.joined && st.open && !p.done && !mine && post("/api/road/join", { path: k })}
                     style={{ ...card, borderColor: p.done ? "#e8b83a" : mine ? V2.forestGreen : "#2b1700", borderWidth: 2 }}>
                     <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -250,7 +271,7 @@ export default function RoadToWago() {
         )}
 
         {st && (st.finished.length > 0 || st.claim) && (
-          <div style={{ ...card, marginTop: 14, borderColor: "#e8b83a", background: "linear-gradient(180deg,#fffbea,#fff)" }}>
+          <div className="rw-card rw-tuft rw-t3 l" style={{ ...card, marginTop: 24, borderColor: "#e8b83a", background: "linear-gradient(180deg,#fffbea,#fff)" }}>
             {st.claim ? (
               <>
                 <b style={{ fontSize: 17 }}>Your free mint spot is locked in.</b>
@@ -279,6 +300,15 @@ export default function RoadToWago() {
         )}
         {st?.all && <p style={{ marginTop: 12, fontWeight: 700 }}>Every path finished. {st.bonusAwarded ? "Bonus awarded." : "Bonus on its way."}</p>}
       </div>
+      <div className="rw-ground" aria-hidden="true">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="rw-g-daisy" src="/road/grass/daisy.png" alt="" loading="lazy" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="rw-g-mush" src="/road/grass/mushroom.png" alt="" loading="lazy" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="rw-g-clover" src="/road/grass/clover.png" alt="" loading="lazy" />
+      </div>
+      <div className="rw-ground2" aria-hidden="true" />
     </div>
   );
 }
