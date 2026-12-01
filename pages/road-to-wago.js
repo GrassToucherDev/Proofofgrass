@@ -36,22 +36,8 @@ const STOPS = [["Start", 0], ["Finish a path", 33], ["Claim spot", 66], ["Every 
 
 // The prize at the end of the road: a golden WAGO. A dark silhouette until every path is finished, then it lights up.
 function GoldenWago({ lit }) {
-  const petals = Array.from({ length: 7 }, (_, i) => i * (360 / 7));
-  return (
-    <svg className={"rw-gold" + (lit ? " lit" : "")} viewBox="-60 -60 120 120" aria-hidden="true">
-      <defs>
-        <radialGradient id="gwFace" cx="40%" cy="35%" r="75%"><stop offset="0" stopColor="#fff3a6" /><stop offset=".55" stopColor="#ffd21a" /><stop offset="1" stopColor="#e39a00" /></radialGradient>
-        <linearGradient id="gwRay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffe36b" /><stop offset="1" stopColor="#f0a800" /></linearGradient>
-      </defs>
-      {petals.map((a) => <ellipse key={a} cx="0" cy="-37" rx="13" ry="19" transform={`rotate(${a})`} fill="url(#gwRay)" stroke="#1a1000" strokeWidth="3.2" />)}
-      <circle r="31" fill="url(#gwFace)" stroke="#1a1000" strokeWidth="3.4" />
-      <ellipse cx="-11" cy="-8" rx="4" ry="6" fill="#1a1000" /><ellipse cx="11" cy="-8" rx="4" ry="6" fill="#1a1000" />
-      <circle cx="-9.6" cy="-10.5" r="1.4" fill="#fff" /><circle cx="12.4" cy="-10.5" r="1.4" fill="#fff" />
-      <path d="M-11 6 Q0 20 11 6 Q0 10 -11 6Z" fill="#c2253a" stroke="#1a1000" strokeWidth="2.6" strokeLinejoin="round" />
-      <path d="M-4 27 Q-17 22 -20 31 Q-8 36 -2 29Z M4 27 Q17 22 20 31 Q8 36 2 29Z" fill="#4da824" stroke="#1a1000" strokeWidth="2.4" strokeLinejoin="round" />
-      <path d="M-24 -21 Q-18 -30 -9 -31" fill="none" stroke="#fff" strokeOpacity=".75" strokeWidth="3.2" strokeLinecap="round" />
-    </svg>
-  );
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className={"rw-gold" + (lit ? " lit" : "")} src="/road/golden-wago.png" alt="" />;
 }
 
 function RoadBar({ st }) {
@@ -136,9 +122,9 @@ export default function RoadToWago() {
         .rw-pass-ticket{position:absolute;left:29%;top:17%;width:42%;height:16%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#5a3d00;line-height:1.1}
         .rw-pass-ticket b{font-size:5cqw;letter-spacing:.06em}
         .rw-pass-ticket span{font-size:4cqw;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-        .rw-road{margin:8px 6px 18px;padding:0 54px 0 14px}
+        .rw-road{margin:34px 6px 18px;padding:0 54px 0 14px}
         .rw-road-prize{position:absolute;left:100%;top:50%;width:84px;height:84px;margin:-42px 0 0 -10px}
-        .rw-gold{width:100%;height:100%;display:block;filter:grayscale(1) brightness(.28) contrast(1.1);opacity:.85;transition:filter .6s}
+        .rw-gold{width:100%;height:100%;display:block;object-fit:contain;filter:grayscale(1) brightness(.28) contrast(1.1);opacity:.85;transition:filter .6s}
         .rw-gold.lit{filter:drop-shadow(0 0 8px rgba(255,214,60,.95)) drop-shadow(0 3px 0 rgba(43,23,0,.35));opacity:1;animation:rwGlow 2.4s ease-in-out infinite}
         @keyframes rwGlow{50%{filter:drop-shadow(0 0 16px rgba(255,236,120,1)) drop-shadow(0 3px 0 rgba(43,23,0,.35));transform:scale(1.06)}}
         .rw-road-fill.gold{background:repeating-linear-gradient(135deg,#f0b400 0 10px,#ffd24a 10px 20px)}
