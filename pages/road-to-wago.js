@@ -11,6 +11,7 @@ const PATHS = {
   community: { label: "Community",     blurb: "Get 3 friends to lock in a 7 day streak, and be in a Grove." },
   explorer:  { label: "Explorer",      blurb: "Log 20 Field Guide finds and post on 14 different days." },
 };
+const ICONS = { streak: "/road/streak.png", wear: "/road/wear.png", community: "/road/community.png", explorer: "/road/explorer.png" };
 const ORDER = ["streak", "wear", "community", "explorer"];
 
 function Bar({ have, need, done }) {
@@ -68,6 +69,13 @@ export default function RoadToWago() {
       <style>{V2GlobalCSS + `
         .rw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
         @media(max-width:560px){.rw-grid{grid-template-columns:minmax(0,1fr)}}
+        .rw-hero{position:relative;border-radius:18px;overflow:hidden;border:1px solid ${V2.borderSoft};margin-bottom:14px;background:#fbf4de}
+        .rw-hero img{display:block;width:100%;height:auto}
+        .rw-hero-text h1{margin:0 0 6px;color:${V2.forestGreen};line-height:1.05;font-size:clamp(30px,5.4vw,46px)}
+        .rw-hero-text p{margin:0;font-size:15.5px;line-height:1.45}
+        .rw-hero-text{padding:14px 16px 4px}
+        @media(min-width:640px){.rw-hero-text{position:absolute;left:4%;top:9%;width:40%;padding:0}}
+        .rw-ico{width:52px;height:52px;flex:none}
         .rw-path{cursor:pointer;transition:transform .2s,box-shadow .2s}
         .rw-path:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(26,74,10,.12)}
       `}</style>
@@ -75,9 +83,16 @@ export default function RoadToWago() {
         <div className="rw-nav" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
           <SiteLinks username={username} /><SiteMobileMenu username={username} />
         </div>
-        <h1 style={{ fontSize: 34, margin: "6px 0", color: V2.forestGreen, lineHeight: 1.1 }}>Road to WAGO</h1>
-        <p style={{ fontSize: 15.5, lineHeight: 1.55, margin: "0 0 16px" }}>
-          Pick a path. Finish it and a free WAGO Origins mint spot is yours. Finish every path and you also earn {st?.settings?.bonus_points ?? 500} Grass Score and the Road to WAGO Finisher badge.
+        <div className="rw-hero">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/road/banner.jpg" alt="WAGO walking the road toward the sunrise" />
+          <div className="rw-hero-text">
+            <h1>Road to WAGO</h1>
+            <p>Pick a path. Finish it and a free WAGO Origins mint spot is yours.</p>
+          </div>
+        </div>
+        <p style={{ fontSize: 15, lineHeight: 1.55, margin: "0 0 16px" }}>
+          Finish every path and you also earn {st?.settings?.bonus_points ?? 500} Grass Score and the Road to WAGO Finisher badge. Minting is free, you only pay network gas.
         </p>
 
         {!username && (
@@ -108,9 +123,11 @@ export default function RoadToWago() {
                 return (
                   <div key={k} className={st.joined && !p.done ? "rw-path" : ""} onClick={() => st.joined && st.open && !p.done && !mine && post("/api/road/join", { path: k })}
                     style={{ ...card, borderColor: p.done ? "#e8b83a" : mine ? V2.forestGreen : V2.borderSoft, borderWidth: mine || p.done ? 2 : 1 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
-                      <b style={{ fontSize: 17 }}>{PATHS[k].label}</b>
-                      <span style={{ fontSize: 12, fontWeight: 800, color: p.done ? "#a47a00" : "#5b6b50" }}>{p.done ? "DONE" : mine ? "YOUR PATH" : st.joined ? "TAP TO SWITCH" : ""}</span>
+                    <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img className="rw-ico" src={ICONS[k]} alt="" />
+                      <b style={{ fontSize: 17, flex: 1, minWidth: 0 }}>{PATHS[k].label}</b>
+                      <span style={{ fontSize: 11.5, fontWeight: 800, textAlign: "right", color: p.done ? "#a47a00" : "#5b6b50" }}>{p.done ? "DONE" : mine ? "YOUR PATH" : st.joined ? "TAP TO SWITCH" : ""}</span>
                     </div>
                     <p style={{ fontSize: 13.5, margin: "6px 0 10px", lineHeight: 1.45 }}>{PATHS[k].blurb}</p>
                     {st.joined && <><Bar have={p.have} need={p.need} done={p.done} />
