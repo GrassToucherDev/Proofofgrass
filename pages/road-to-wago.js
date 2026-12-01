@@ -4,11 +4,13 @@ import Head from "next/head";
 import Link from "next/link";
 import { V2, V2GlobalCSS } from "../utils/v2Theme";
 import { SiteLinks, SiteMobileMenu } from "../components/SiteMenu";
+import ShareCardSheet from "../components/ShareCardSheet";
+import { roadPosition, renderRoadCard, roadCaption } from "../utils/roadClient";
 
 const PATHS = {
   streak:    { label: "Streak",        blurb: "Build a fresh 30 day streak from the day you start." },
   wear:      { label: "Wear the WAGO", blurb: "Wear the promo WAGO as your X profile picture for 30 days in a row." },
-  community: { label: "Community",     blurb: "Get 3 friends to lock in a 7 day streak, and be in a Grove." },
+  community: { label: "Community",     blurb: "Get 3 friends to reach day 10 on Proof of Grass, and be in a Grove." },
   explorer:  { label: "Explorer",      blurb: "Log 20 Field Guide finds and post on 14 different days." },
 };
 const ICONS = { streak: "/road/streak.png", wear: "/road/wear.png", community: "/road/community.png", explorer: "/road/explorer.png" };
@@ -23,15 +25,6 @@ function Bar({ have, need, done }) {
   );
 }
 
-// Where the player is on the whole road: Start > Finish a path > Claim the spot > Every path.
-function roadPosition(st) {
-  if (!st || !st.joined) return 0;
-  const done = st.finished?.length || 0;
-  if (st.claim) return 66 + Math.max(0, done - 1) * (34 / 3);
-  if (done > 0) return 33;
-  const best = Math.max(0, ...ORDER.map((k) => { const p = st.paths?.[k]; return p ? Math.min(1, p.have / p.need) : 0; }));
-  return Math.max(3, Math.round(best * 31));
-}
 const STOPS = [["Start", 0], ["Finish a path", 33], ["Claim spot", 66], ["Every path", 100]];
 
 // The prize at the end of the road: a golden WAGO. A dark silhouette until every path is finished, then it lights up.
@@ -68,6 +61,7 @@ export default function RoadToWago() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [pool, setPool] = useState([]);
+  const [sharing, setSharing] = useState(false);
   useEffect(() => { fetch("/api/road/pool").then((r) => r.json()).then((j) => setPool(j.pool || [])).catch(() => {}); }, []);
 
   const load = useCallback(async (u) => {
@@ -164,6 +158,15 @@ export default function RoadToWago() {
         </p>
 
         {st && st.joined && <RoadBar st={st} />}
+        {st && st.joined && (
+          <button onClick={() => setSharing(true)} style={{ display: "block", width: "100%", margin: "0 0 16px", padding: "14px 18px", borderRadius: 14, border: "2px solid #2b1700", boxShadow: "0 4px 0 rgba(43,23,0,.25)", background: "#fff", color: "#2b1700", fontWeight: 800, fontSize: 16, cursor: "pointer" }}>
+            Share my road on X
+          </button>
+        )}
+        {sharing && st && (
+          <ShareCardSheet title="My Road to WAGO" filename="road-to-wago.png" caption={roadCaption({ ...st, spotsLeft: left }, username)}
+            render={() => renderRoadCard(st, username)} onClose={() => setSharing(false)} />
+        )}
         <div className="rw-steps">
           {[["pick", "Pick a path"], ["finish", "Finish it"], ["claim", "Claim your spot"]].map(([k, t], i) => (
             <div key={k} className="rw-step">

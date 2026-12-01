@@ -5,7 +5,7 @@ import sharp from "sharp";
 export const PATHS = {
   streak:    { label: "Streak",         blurb: "Build a new 30 day streak, starting from the day you join.",                                          target: 30 },
   wear:      { label: "Wear the WAGO",  blurb: "Wear the promo WAGO as your X profile picture for 30 days.",       target: 30 },
-  community: { label: "Community",      blurb: "Get 3 friends to lock in a 7 day streak, and be in a Grove.",      target: 3  },
+  community: { label: "Community",      blurb: "Get 3 friends to reach day 10 on Proof of Grass, and be in a Grove.",      target: 3  },
   explorer:  { label: "Explorer",       blurb: "Log 20 Field Guide finds and post on 14 different days.",          target: 20 },
 };
 export const PATH_KEYS = Object.keys(PATHS);
