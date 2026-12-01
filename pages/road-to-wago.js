@@ -75,6 +75,15 @@ export default function RoadToWago() {
         .rw-hero-text p{margin:0;font-size:15.5px;line-height:1.45}
         .rw-hero-text{padding:14px 16px 4px}
         @media(min-width:640px){.rw-hero-text{position:absolute;left:4%;top:9%;width:40%;padding:0}}
+        .rw-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px}
+        .rw-step{background:#fff;border:1px solid ${V2.borderSoft};border-radius:14px;overflow:hidden;text-align:center}
+        .rw-step img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+        .rw-step b{display:block;padding:8px 6px 10px;font-size:13.5px}
+        .rw-pass{position:relative;max-width:360px;margin:12px auto 0;border-radius:16px;overflow:hidden;container-type:inline-size}
+        .rw-pass img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+        .rw-pass-ticket{position:absolute;left:29%;top:17%;width:42%;height:16%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#5a3d00;line-height:1.1}
+        .rw-pass-ticket b{font-size:5cqw;letter-spacing:.06em}
+        .rw-pass-ticket span{font-size:4cqw;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
         .rw-ico{width:52px;height:52px;flex:none}
         .rw-path{cursor:pointer;transition:transform .2s,box-shadow .2s}
         .rw-path:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(26,74,10,.12)}
@@ -94,6 +103,16 @@ export default function RoadToWago() {
         <p style={{ fontSize: 15, lineHeight: 1.55, margin: "0 0 16px" }}>
           Finish every path and you also earn {st?.settings?.bonus_points ?? 500} Grass Score and the Road to WAGO Finisher badge. Minting is free, you only pay network gas.
         </p>
+
+        <div className="rw-steps">
+          {[["pick", "Pick a path"], ["finish", "Finish it"], ["claim", "Claim your spot"]].map(([k, t], i) => (
+            <div key={k} className="rw-step">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/road/${k}.jpg`} alt="" loading="lazy" />
+              <b>{i + 1}. {t}</b>
+            </div>
+          ))}
+        </div>
 
         {!username && (
           <div style={{ ...card, marginBottom: 14 }}>
@@ -161,10 +180,22 @@ export default function RoadToWago() {
         {st && (st.finished.length > 0 || st.claim) && (
           <div style={{ ...card, marginTop: 14, borderColor: "#e8b83a", background: "linear-gradient(180deg,#fffbea,#fff)" }}>
             {st.claim ? (
-              <><b style={{ fontSize: 17 }}>Your free mint spot is locked in.</b><p style={{ fontSize: 14, margin: "6px 0 0" }}>We will announce the mint date. Your verified wallet is on the list.</p></>
+              <>
+                <b style={{ fontSize: 17 }}>Your free mint spot is locked in.</b>
+                <p style={{ fontSize: 14, margin: "6px 0 0" }}>We will announce the mint date. Your verified wallet is on the list. Minting is free, you only pay network gas.</p>
+                <div className="rw-pass">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/road/claim.jpg" alt="WAGO holding up a golden ticket" />
+                  <div className="rw-pass-ticket"><b>FREE MINT</b><span>@{username}</span></div>
+                </div>
+              </>
             ) : (
               <>
-                <b style={{ fontSize: 17 }}>Path finished. Claim your spot.</b>
+                <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/road/capsule.jpg" alt="" style={{ width: 64, height: 64, borderRadius: 12, flex: "none" }} />
+                  <b style={{ fontSize: 17 }}>Path finished. Claim your spot.</b>
+                </div>
                 <ul style={{ fontSize: 14, lineHeight: 1.7, paddingLeft: 18, margin: "8px 0" }}>
                   <li>Verified Solana wallet: {st.requirements.wallet ? "ready" : <Link href="/profile">add one on your profile</Link>}</li>
                   <li>Connected X account: {st.requirements.x ? "ready" : <Link href="/profile">connect on your profile</Link>}</li>
