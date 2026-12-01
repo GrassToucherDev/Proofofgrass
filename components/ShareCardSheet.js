@@ -4,8 +4,11 @@ import { useState, useEffect } from "react";
 
 import { withShareTags } from "../utils/shareTags";
 
-export default function ShareCardSheet({ title, render, caption: rawCaption, filename, onClose }) {
-  const caption = withShareTags(rawCaption);
+export default function ShareCardSheet({ title, render, caption: rawCaption, captions, tags, filename, onClose }) {
+  // `captions` (optional): several versions of the caption to shuffle through. `tags` (optional): replaces the default hashtag set.
+  const [ci, setCi] = useState(0);
+  const list = captions && captions.length ? captions : [rawCaption];
+  const caption = withShareTags(list[ci % list.length], tags);
   const [img, setImg] = useState(null);
   const [err, setErr] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -49,6 +52,12 @@ export default function ShareCardSheet({ title, render, caption: rawCaption, fil
           {img ? <img src={img} alt={title} style={{ width: "100%", display: "block" }} />
             : <span style={{ color: "#2d5a1a", fontWeight: 700 }}>{err ? "Couldn't build the card." : "Building your card…"}</span>}
         </div>
+        {captions && captions.length > 0 && (
+          <div style={{ marginBottom: 12 }}>
+            <div style={{ whiteSpace: "pre-wrap", fontFamily: "'Nunito',sans-serif", fontSize: 14, lineHeight: 1.5, color: "#12380a", background: "#f4f9ee", border: "1px solid #cfe3bf", borderRadius: 14, padding: "10px 12px" }}>{caption}</div>
+            {captions.length > 1 && <button onClick={() => setCi((i) => i + 1)} style={{ ...btn, marginTop: 8, minHeight: 42, padding: "10px 16px", background: "#fff", color: "#2d5a1a", border: "1px solid #c9e4ad" }}>Shuffle caption</button>}
+          </div>
+        )}
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
           <button disabled={!img} onClick={share} style={{ ...btn, background: "linear-gradient(135deg,#7dc832,#5ba622)", color: "#fff", opacity: img ? 1 : .5 }}>{isMob && typeof navigator !== "undefined" && navigator.share ? "Share card" : "Download card"}</button>
           <button onClick={postX} style={{ ...btn, background: "#e6f3d6", color: "#2d5a1a", border: "1px solid #c9e4ad" }}>𝕏 Post on X</button>

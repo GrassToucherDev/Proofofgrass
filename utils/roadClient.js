@@ -21,16 +21,44 @@ export function roadPosition(st) {
   return Math.max(3, Math.round(best * 31));
 }
 
-export function roadCaption(st, username) {
+// Hashtags for Road posts: #WAGO in place of the usual #ProofOfGrass.
+export const ROAD_TAGS = ["$TOUCHGRASS", "#TouchGrass", "#WAGO", "@XTouchGrass"];
+
+// Several captions for where the player is right now. The sheet lets them shuffle.
+export function roadCaptions(st) {
   const done = st?.finished?.length || 0;
-  const left = typeof st?.spotsLeft === "number" ? ` Only ${st.spotsLeft} free spots left.` : "";
-  const link = "proofofgrass.app/road-to-wago";
-  if (done >= 4) return `Every path finished on the Road to WAGO. Golden WAGO unlocked.\n\nFree WAGO Origins mint spot claimed.${left}\n\n${link}`;
-  if (st?.claim) return `Free WAGO Origins mint spot locked in. I finished the ${LABELS[st.claim.path] || "Road"} path on the Road to WAGO, and ${4 - done} to go for the Golden WAGO.${left}\n\n${link}`;
-  if (done > 0) return `Path finished on the Road to WAGO. My free WAGO Origins mint spot is on its way.${left}\n\nPick your path:\n${link}`;
+  const left = typeof st?.spotsLeft === "number" ? `\n${st.spotsLeft} free spots left.` : "";
+  const link = "\n\nproofofgrass.app/road-to-wago";
+  const put = (...lines) => lines.map((l) => l + left + link);
+  if (done >= 4) return put(
+    "Every path finished. Golden WAGO unlocked. Ray-ly worth it.",
+    "All four paths done. I'm basically solar-powered at this point.",
+    "Golden WAGO unlocked. Some people chase the sun, I just walked the whole road.",
+    "Four paths, zero shortcuts, one very shiny WAGO. Shine on.");
+  if (st?.claim) return put(
+    `Free WAGO Origins mint spot locked in. ${4 - done} path${4 - done === 1 ? "" : "s"} to go for the Golden WAGO.`,
+    "Spot secured. Now that's what you call grass-roots marketing.",
+    "I came, I saw, I touched grass, I claimed.",
+    "Free mint locked in. Gas is the only thing I'm paying, and that's no sweat.");
+  if (done > 0) return put(
+    "One path down, free WAGO Origins mint spot up. Sun-thing special is coming.",
+    "Path finished. It was a walk in the park, literally.",
+    "Rooting for myself. Path done, mint spot on the way.",
+    "That path was a total no-brainer. Sun-rise and grind.");
   const best = ORDER.map((k) => ({ k, p: st?.paths?.[k] })).filter((x) => x.p).sort((a, b) => b.p.have / b.p.need - a.p.have / a.p.need)[0];
-  if (st?.joined && best && best.p.have > 0) return `On the Road to WAGO. ${LABELS[best.k]}: ${best.p.have} of ${best.p.need}. Finish a path, earn a free WAGO Origins mint spot.${left}\n\n${link}`;
-  return `I just started the Road to WAGO. Finish a path, earn a free WAGO Origins mint spot.${left}\n\n${link}`;
+  if (st?.joined && best && best.p.have > 0) {
+    const n = `${LABELS[best.k]}: ${best.p.have} of ${best.p.need}`;
+    return put(
+      `On the Road to WAGO. ${n}. Taking it one ray at a time.`,
+      `${n}. Slow and steady wins the race, especially when the sun is the finish line.`,
+      `${n}. Nothing to see here, just a sun-thing in progress.`,
+      `Walking the Road to WAGO. ${n}. The grass really is greener on this side.`);
+  }
+  return put(
+    "Just started the Road to WAGO. Finish a path, earn a free WAGO Origins mint spot.",
+    "On the road to WAGO and the grass is greener on the sunny side.",
+    "New day, new path. Let's get this sun-rise started.",
+    "I hit the Road to WAGO. It's a free mint, so I'm not leaf-ing now.");
 }
 
 export async function renderRoadCard(st, username) {
