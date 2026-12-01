@@ -89,22 +89,22 @@ export default function RoadToWago() {
 
   const left = st?.settings ? Math.max(0, st.settings.mint_cap - (st.claimed_total || 0)) : null;
   const ends = st?.settings ? new Date(st.settings.ends_at).toLocaleDateString(undefined, { month: "long", day: "numeric" }) : "";
-  const card = { background: "#fff", border: `1px solid ${V2.borderSoft}`, borderRadius: 16, padding: 18 };
+  const card = { background: "#fff", border: "2px solid #2b1700", boxShadow: "0 4px 0 rgba(43,23,0,.22)", borderRadius: 16, padding: 18 };
 
   return (
-    <div style={{ minHeight: "100vh", background: V2.cream || "#fafaf5", fontFamily: V2.fontSans, color: "#1f2d17" }}>
+    <div style={{ minHeight: "100vh", background: "radial-gradient(ellipse 120% 420px at 50% 0, #ffb347 0, rgba(255,179,71,0) 70%), linear-gradient(180deg, #ff8a1f 0, #ff9a35 55%, #ffb25c 100%)", fontFamily: V2.fontSans, color: "#1f2d17" }}>
       <Head><title>Road to WAGO | Proof of Grass</title></Head>
       <style>{V2GlobalCSS + `
         .rw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
         @media(max-width:560px){.rw-grid{grid-template-columns:minmax(0,1fr)}}
-        .rw-hero{position:relative;border-radius:18px;overflow:hidden;border:1px solid ${V2.borderSoft};margin-bottom:14px;background:#fbf4de}
+        .rw-hero{position:relative;border-radius:18px;overflow:hidden;border:2px solid #2b1700;box-shadow:0 6px 0 rgba(43,23,0,.25);margin-bottom:14px;background:#fbf4de}
         .rw-hero img{display:block;width:100%;height:auto}
         .rw-hero-text h1{margin:0 0 6px;color:${V2.forestGreen};line-height:1.05;font-size:clamp(30px,5.4vw,46px)}
         .rw-hero-text p{margin:0;font-size:15.5px;line-height:1.45}
         .rw-hero-text{padding:14px 16px 4px}
         @media(min-width:640px){.rw-hero-text{position:absolute;left:4%;top:9%;width:40%;padding:0}}
         .rw-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px}
-        .rw-step{background:#fff;border:1px solid ${V2.borderSoft};border-radius:14px;overflow:hidden;text-align:center}
+        .rw-step{background:#fff;border:2px solid #2b1700;box-shadow:0 4px 0 rgba(43,23,0,.22);border-radius:14px;overflow:hidden;text-align:center}
         .rw-step img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
         .rw-step b{display:block;padding:8px 6px 10px;font-size:13.5px}
         .rw-pass{position:relative;max-width:360px;margin:12px auto 0;border-radius:16px;overflow:hidden;container-type:inline-size}
@@ -113,16 +113,16 @@ export default function RoadToWago() {
         .rw-pass-ticket b{font-size:5cqw;letter-spacing:.06em}
         .rw-pass-ticket span{font-size:4cqw;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
         .rw-road{margin:4px 6px 22px;padding:0 14px}
-        .rw-road-track{position:relative;height:14px;border-radius:8px;background:#e6efd9;border:1px solid ${V2.borderSoft}}
+        .rw-road-track{position:relative;height:14px;border-radius:8px;background:#fff3dc;border:2px solid #2b1700}
         .rw-road-fill{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:repeating-linear-gradient(135deg,#3f8f1c 0 10px,#4da824 10px 20px);transition:width .8s cubic-bezier(.2,.8,.2,1)}
         .rw-road-dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;border:2px solid #9bb88a}
         .rw-road-dot.on{background:#e8b83a;border-color:#a47a00}
         .rw-road-wago{position:absolute;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;transition:left .8s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
         .rw-road-labels{position:relative;height:34px;margin-top:14px}
-        .rw-road-labels span{position:absolute;transform:translateX(-50%);font-size:12px;font-weight:700;color:#7a8a6e;white-space:nowrap;text-align:center}
+        .rw-road-labels span{position:absolute;transform:translateX(-50%);font-size:12px;font-weight:700;color:rgba(43,23,0,.72);white-space:nowrap;text-align:center}
         .rw-road-labels span:first-child{transform:translateX(-30%)}
         .rw-road-labels span:last-child{transform:translateX(-70%)}
-        .rw-road-labels span.on{color:${V2.forestGreen}}
+        .rw-road-labels span.on{color:#2b1700;font-weight:800}
         @media(max-width:480px){.rw-road-labels span{font-size:10.5px;white-space:normal;width:60px}}
         .rw-spots{height:8px;border-radius:5px;background:#e6efd9;overflow:hidden;margin-top:6px}
         .rw-spots i{display:block;height:100%;background:#e8b83a}
@@ -142,7 +142,7 @@ export default function RoadToWago() {
             <p>Pick a path. Finish it and a free WAGO Origins mint spot is yours.</p>
           </div>
         </div>
-        <p style={{ fontSize: 15, lineHeight: 1.55, margin: "0 0 16px" }}>
+        <p style={{ fontSize: 15, lineHeight: 1.55, margin: "0 0 16px", fontWeight: 600, color: "#2b1700" }}>
           Finish every path and you also earn {st?.settings?.bonus_points ?? 500} Grass Score and the Road to WAGO Finisher badge. Minting is free, you only pay network gas.
         </p>
 
@@ -169,7 +169,7 @@ export default function RoadToWago() {
           <div style={{ ...card, background: "#fffbe6", marginBottom: 14 }}>Road to WAGO is not open right now.</div>
         )}
         {st?.open && (
-          <div style={{ fontSize: 13.5, marginBottom: 14, opacity: 0.8 }}>
+          <div style={{ fontSize: 14, marginBottom: 14, fontWeight: 700, color: "#2b1700" }}>
             {left} of {st.settings.mint_cap} free spots left. Closes {ends}.
             <div className="rw-spots" role="img" aria-label="Free spots claimed"><i style={{ width: `${Math.min(100, Math.round(((st.claimed_total || 0) / (st.settings.mint_cap || 1)) * 100))}%` }} /></div>
           </div>
@@ -185,7 +185,7 @@ export default function RoadToWago() {
                 const p = st.paths[k], mine = st.path === k;
                 return (
                   <div key={k} className={st.joined && !p.done ? "rw-path" : ""} onClick={() => st.joined && st.open && !p.done && !mine && post("/api/road/join", { path: k })}
-                    style={{ ...card, borderColor: p.done ? "#e8b83a" : mine ? V2.forestGreen : V2.borderSoft, borderWidth: mine || p.done ? 2 : 1 }}>
+                    style={{ ...card, borderColor: p.done ? "#e8b83a" : mine ? V2.forestGreen : "#2b1700", borderWidth: 2 }}>
                     <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img className="rw-ico" src={ICONS[k]} alt="" />
@@ -216,8 +216,8 @@ export default function RoadToWago() {
                 </div>
               </div>
             )}
-            {st.path === "wear" && <p style={{ fontSize: 13, marginTop: 12, opacity: 0.8 }}>We check your X profile picture once a day. Connect your X account on your profile. Changing the picture restarts the 30 days.</p>}
-            <p style={{ fontSize: 13, opacity: 0.7, marginTop: 10 }}>Progress counts from the day you start. Finished paths stay finished, and you can switch paths any time.</p>
+            {st.path === "wear" && <p style={{ fontSize: 13, fontWeight: 600, color: "#2b1700", marginTop: 12 }}>We check your X profile picture once a day. Connect your X account on your profile. Changing the picture restarts the 30 days.</p>}
+            <p style={{ fontSize: 13, fontWeight: 600, color: "#2b1700", marginTop: 10 }}>Progress counts from the day you start. Finished paths stay finished, and you can switch paths any time.</p>
           </>
         )}
 
