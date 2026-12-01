@@ -13,6 +13,7 @@ export const EXPERIENCES = [
   { id: "draw",    name: "Grass Draw" },
   { id: "market",  name: "Marketplace" },
   { id: "friends", name: "Referrals" },
+  { id: "road",    name: "Road to WAGO" },
 ];
 
 // id, experience, name, emoji (fallback glyph), unit, tiers (unlock counts), blurb
@@ -31,6 +32,7 @@ export const BADGE_LINES = [
   { id: "draw-winner",   exp: "draw",    name: "Draw Winner",    emoji: "🏆", unit: "draws won", unit1: "draw won",        tiers: [1, 3],                         blurb: "Win a Grass Draw" },
   { id: "collector",     exp: "market",  name: "Collector",      emoji: "🧰", unit: "items owned", unit1: "item owned",      tiers: [1, 5, 10, 25],                 blurb: "Collect marketplace items" },
   { id: "recruiter",     exp: "friends", name: "Recruiter",      emoji: "🤝", unit: "friends brought", unit1: "friend brought",  tiers: [1, 5, 10, 25, 50, 100],        blurb: "Bring friends to the grass" },
+  { id: "road-finisher", exp: "road",    name: "Road to WAGO Finisher", emoji: "🌅", unit: "roads finished", unit1: "road finished", tiers: [1], blurb: "Finish every path on the Road to WAGO" },
 ];
 
 export function badgeFor(line, count) {
