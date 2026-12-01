@@ -32,6 +32,8 @@ export async function computeBadgeCounts(db, rawName) {
     return best;
   });
 
+  const roadFinisher = await safe(() => head(db.from("road_bonuses").select("username", { count: "exact", head: true }).eq("username", low)));
+
   const sr = streakRow || {};
   const pr = profileRow || {};
   return {
@@ -49,5 +51,6 @@ export async function computeBadgeCounts(db, rawName) {
     "draw-winner": drawWins,
     "collector": owned,
     "recruiter": pr.referral_count_successful || 0,
+    "road-finisher": roadFinisher,
   };
 }
