@@ -13,6 +13,7 @@ import MyReactions from "../components/MyReactions";
 import PushReminders from "../components/PushReminders";
 import V2Nav from "../components/V2Nav";
 import FrightBitsHeroBanner from "../components/frightbits/FrightBitsHeroBanner";
+import RoadHeroBanner from "../components/RoadHeroBanner";
 import V2BottomNav from "../components/V2BottomNav";
 import V2Ticker from "../components/V2Ticker";
 import { supabase } from "../utils/supabase";
@@ -781,6 +782,9 @@ export default function Home() {
 
       {/* WAGO: Fright Bits event banner (only while live) */}
       <FrightBitsHeroBanner />
+
+      {/* Road to WAGO event banner (only while open) */}
+      <RoadHeroBanner />
 
       {/* Main page */}
       <div className="v2-page-wrap">

@@ -34,6 +34,7 @@ export const MENU_GROUPS = [
   {
     id: "play", label: "Play", icon: "🎮",
     items: [
+      { href: "/road-to-wago", label: "Road to WAGO", icon: "sunrise" },
       { href: "/grass-draw", label: "Grass Draw", icon: "sprout" },
       { href: "/wheel",      label: "WAGO Wheel", icon: "🎡", needsWheel: true },
       { href: "/groves",     label: "Groves",     icon: "🌳" },
