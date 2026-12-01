@@ -23,6 +23,34 @@ function Bar({ have, need, done }) {
   );
 }
 
+// Where the player is on the whole road: Start > Finish a path > Claim the spot > Every path.
+function roadPosition(st) {
+  if (!st || !st.joined) return 0;
+  const done = st.finished?.length || 0;
+  if (st.claim) return 66 + Math.max(0, done - 1) * (34 / 3);
+  if (done > 0) return 33;
+  const best = Math.max(0, ...ORDER.map((k) => { const p = st.paths?.[k]; return p ? Math.min(1, p.have / p.need) : 0; }));
+  return Math.max(3, Math.round(best * 31));
+}
+const STOPS = [["Start", 0], ["Finish a path", 33], ["Claim spot", 66], ["Every path", 100]];
+
+function RoadBar({ st }) {
+  const pos = roadPosition(st);
+  return (
+    <div className="rw-road" aria-label={`Road progress ${Math.round(pos)} percent`}>
+      <div className="rw-road-track">
+        <div className="rw-road-fill" style={{ width: `${pos}%` }} />
+        {STOPS.map(([, at]) => <span key={at} className={"rw-road-dot" + (pos >= at ? " on" : "")} style={{ left: `${at}%` }} />)}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="rw-road-wago" src="/road/wear.png" alt="" style={{ left: `${pos}%` }} />
+      </div>
+      <div className="rw-road-labels">
+        {STOPS.map(([t, at]) => <span key={t} className={pos >= at ? "on" : ""} style={{ left: `${at}%` }}>{t}</span>)}
+      </div>
+    </div>
+  );
+}
+
 export default function RoadToWago() {
   const [username, setUsername] = useState("");
   const [typed, setTyped] = useState("");
@@ -84,6 +112,20 @@ export default function RoadToWago() {
         .rw-pass-ticket{position:absolute;left:29%;top:17%;width:42%;height:16%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#5a3d00;line-height:1.1}
         .rw-pass-ticket b{font-size:5cqw;letter-spacing:.06em}
         .rw-pass-ticket span{font-size:4cqw;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .rw-road{margin:4px 6px 22px;padding:0 14px}
+        .rw-road-track{position:relative;height:14px;border-radius:8px;background:#e6efd9;border:1px solid ${V2.borderSoft}}
+        .rw-road-fill{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:repeating-linear-gradient(135deg,#3f8f1c 0 10px,#4da824 10px 20px);transition:width .8s cubic-bezier(.2,.8,.2,1)}
+        .rw-road-dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;border:2px solid #9bb88a}
+        .rw-road-dot.on{background:#e8b83a;border-color:#a47a00}
+        .rw-road-wago{position:absolute;top:50%;width:38px;height:38px;margin:-19px 0 0 -19px;transition:left .8s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+        .rw-road-labels{position:relative;height:34px;margin-top:14px}
+        .rw-road-labels span{position:absolute;transform:translateX(-50%);font-size:12px;font-weight:700;color:#7a8a6e;white-space:nowrap;text-align:center}
+        .rw-road-labels span:first-child{transform:translateX(-30%)}
+        .rw-road-labels span:last-child{transform:translateX(-70%)}
+        .rw-road-labels span.on{color:${V2.forestGreen}}
+        @media(max-width:480px){.rw-road-labels span{font-size:10.5px;white-space:normal;width:60px}}
+        .rw-spots{height:8px;border-radius:5px;background:#e6efd9;overflow:hidden;margin-top:6px}
+        .rw-spots i{display:block;height:100%;background:#e8b83a}
         .rw-ico{width:52px;height:52px;flex:none}
         .rw-path{cursor:pointer;transition:transform .2s,box-shadow .2s}
         .rw-path:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(26,74,10,.12)}
@@ -104,6 +146,7 @@ export default function RoadToWago() {
           Finish every path and you also earn {st?.settings?.bonus_points ?? 500} Grass Score and the Road to WAGO Finisher badge. Minting is free, you only pay network gas.
         </p>
 
+        {st && st.joined && <RoadBar st={st} />}
         <div className="rw-steps">
           {[["pick", "Pick a path"], ["finish", "Finish it"], ["claim", "Claim your spot"]].map(([k, t], i) => (
             <div key={k} className="rw-step">
@@ -128,6 +171,7 @@ export default function RoadToWago() {
         {st?.open && (
           <div style={{ fontSize: 13.5, marginBottom: 14, opacity: 0.8 }}>
             {left} of {st.settings.mint_cap} free spots left. Closes {ends}.
+            <div className="rw-spots" role="img" aria-label="Free spots claimed"><i style={{ width: `${Math.min(100, Math.round(((st.claimed_total || 0) / (st.settings.mint_cap || 1)) * 100))}%` }} /></div>
           </div>
         )}
 
