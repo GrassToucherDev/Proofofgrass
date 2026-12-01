@@ -34,12 +34,19 @@ export default async function handler(req, res) {
     if (b.action === "settings") {
       const patch = {};
       if (typeof b.enabled === "boolean") patch.enabled = b.enabled;
-      if (b.starts_at) patch.starts_at = new Date(b.starts_at).toISOString();
-      if (b.ends_at) patch.ends_at = new Date(b.ends_at).toISOString();
+      for (const k of ["starts_at", "ends_at"]) {
+        if (!b[k]) continue;
+        const d = new Date(b[k]);
+        if (isNaN(d.getTime())) return res.status(400).json({ error: `${k === "starts_at" ? "Start" : "End"} date is not valid.` });
+        patch[k] = d.toISOString();
+      }
+      if (patch.starts_at && patch.ends_at && patch.ends_at <= patch.starts_at) return res.status(400).json({ error: "The end date must be after the start date." });
+      if (!Object.keys(patch).length) return res.status(400).json({ error: "Nothing to save." });
       if (Number.isFinite(+b.mint_cap) && +b.mint_cap > 0) patch.mint_cap = Math.floor(+b.mint_cap);
       if (Number.isFinite(+b.bonus_points) && +b.bonus_points >= 0) patch.bonus_points = Math.floor(+b.bonus_points);
-      const { error } = await db.from("road_settings").update(patch).eq("id", 1);
-      if (error) throw error;
+      const { data: saved, error } = await db.from("road_settings").update(patch).eq("id", 1).select("id");
+      if (error) return res.status(500).json({ error: `Database said: ${error.message}` });
+      if (!saved?.length) return res.status(500).json({ error: "Settings row is missing. Run: insert into road_settings (id) values (1) on conflict do nothing;" });
       return res.status(200).json({ ok: true });
     }
     if (b.action === "pool_add") {
@@ -54,5 +61,5 @@ export default async function handler(req, res) {
     if (b.action === "pool_toggle") { await db.from("road_promo_pool").update({ active: !!b.active }).eq("id", b.id); return res.status(200).json({ ok: true }); }
     if (b.action === "pool_remove") { await db.from("road_promo_pool").delete().eq("id", b.id); return res.status(200).json({ ok: true }); }
     return res.status(400).json({ error: "Unknown action." });
-  } catch (e) { console.error("[road/admin]", e); return res.status(500).json({ error: "Failed." }); }
+  } catch (e) { console.error("[road/admin]", e); return res.status(500).json({ error: `Failed: ${e?.message || "unknown error"}` }); }
 }
