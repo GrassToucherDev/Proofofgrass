@@ -6,7 +6,7 @@ import { V2, V2GlobalCSS } from "../utils/v2Theme";
 import { SiteLinks, SiteMobileMenu } from "../components/SiteMenu";
 
 const PATHS = {
-  streak:    { label: "Streak",        blurb: "Hit a 30 day streak." },
+  streak:    { label: "Streak",        blurb: "Build a fresh 30 day streak from the day you start." },
   wear:      { label: "Wear the WAGO", blurb: "Wear the promo WAGO as your X profile picture for 30 days in a row." },
   community: { label: "Community",     blurb: "Get 3 friends to lock in a 7 day streak, and be in a Grove." },
   explorer:  { label: "Explorer",      blurb: "Log 20 Field Guide finds and post on 14 different days." },
@@ -233,6 +233,14 @@ export default function RoadToWago() {
                 </div>
               </div>
             )}
+            {st.path === "wear" && !st.paths.wear.done && (() => {
+              const x = st.paths.wear.extra || {};
+              const msg = !x.xConnected ? "Connect your X account on your profile so we can see your picture."
+                : x.match === null ? "Not checked yet. We check once a day, so your first result shows tomorrow morning."
+                : x.match ? "Last check: we saw your promo WAGO. The 30 days are running."
+                : "Last check: we could not find a promo WAGO. Set one as your X picture, then check back tomorrow.";
+              return <div style={{ ...card, marginTop: 12, padding: 14, fontSize: 14, fontWeight: 700, borderColor: x.match ? "#4da824" : "#2b1700" }}>{msg}</div>;
+            })()}
             {st.path === "wear" && <p style={{ fontSize: 13, fontWeight: 600, color: "#2b1700", marginTop: 12 }}>We check your X profile picture once a day. Connect your X account on your profile. Changing the picture restarts the 30 days.</p>}
             <p style={{ fontSize: 13, fontWeight: 600, color: "#2b1700", marginTop: 10 }}>Progress counts from the day you start. Finished paths stay finished, and you can switch paths any time.</p>
           </>

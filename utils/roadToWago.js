@@ -3,7 +3,7 @@
 import sharp from "sharp";
 
 export const PATHS = {
-  streak:    { label: "Streak",         blurb: "Reach a 30 day streak.",                                          target: 30 },
+  streak:    { label: "Streak",         blurb: "Build a new 30 day streak, starting from the day you join.",                                          target: 30 },
   wear:      { label: "Wear the WAGO",  blurb: "Wear the promo WAGO as your X profile picture for 30 days.",       target: 30 },
   community: { label: "Community",      blurb: "Get 3 friends to lock in a 7 day streak, and be in a Grove.",      target: 3  },
   explorer:  { label: "Explorer",       blurb: "Log 20 Field Guide finds and post on 14 different days.",          target: 20 },
@@ -40,16 +40,24 @@ async function count(q) { const { count: c } = await q; return c ?? 0; }
 export async function pathProgress(db, username, path, joinedAt, now = Date.now()) {
   const u = username, since = new Date(joinedAt).toISOString();
   if (path === "streak") {
-    const { data } = await db.from("ScoreEvents").select("metadata").ilike("username", u).eq("event_type", "daily_proof").gte("created_at", since).order("created_at", { ascending: false }).limit(400);
-    const best = Math.max(0, ...(data || []).map((r) => Number(r.metadata?.streak) || 0));
-    const { data: st } = await db.from("Streaks").select("current_streak").ilike("username", u).maybeSingle();
-    const have = Math.max(best, 0);
-    return { done: have >= 30, have: Math.min(have, 30) || Math.min(st?.current_streak ?? 0, 30), need: 30 };
+    // Fresh start: only posts made after joining count, as one unbroken run (shields and pauses keep a run alive the same way they keep a streak).
+    const { data } = await db.from("ScoreEvents").select("metadata,created_at").ilike("username", u).eq("event_type", "daily_proof").gte("created_at", since).order("created_at", { ascending: true }).limit(500);
+    let run = 0, best = 0, prev = null;
+    for (const r of data || []) {
+      const st = Number(r.metadata?.streak) || 0;
+      if (!st) continue;
+      if (prev === null) run = 1;
+      else if (st === prev) continue;                 // same day twice
+      else if (st > prev) run += st - prev;           // kept going
+      else run = 1;                                   // streak reset: start a new run
+      prev = st; best = Math.max(best, run);
+    }
+    return { done: best >= 30, have: Math.min(best, 30), need: 30 };
   }
   if (path === "wear") {
-    const { data: w } = await db.from("road_wear").select("streak_start,last_match").eq("username", u).maybeSingle();
+    const { data: w } = await db.from("road_wear").select("streak_start,last_match,last_check_at").eq("username", u).maybeSingle();
     const days = w?.last_match && w.streak_start ? Math.floor((now - new Date(w.streak_start).getTime()) / DAY) : 0;
-    return { done: days >= WEAR_DAYS, have: Math.min(days, WEAR_DAYS), need: WEAR_DAYS };
+    return { done: days >= WEAR_DAYS, have: Math.min(days, WEAR_DAYS), need: WEAR_DAYS, extra: { lastCheckAt: w?.last_check_at || null, match: w?.last_check_at ? !!w.last_match : null } };
   }
   if (path === "community") {
     const n = await count(db.from("Referrals").select("id", { count: "exact", head: true }).eq("referrer_username", u).eq("status", "converted").gte("converted_at", since));
@@ -86,6 +94,7 @@ export async function evaluate(db, username, now = Date.now()) {
     paths[k] = p;
     if (p.done) { await db.from("road_progress").upsert({ username: u, path: k }, { onConflict: "username,path", ignoreDuplicates: true }); doneStored.add(k); }
   }
+  if (paths.wear && !paths.wear.done) paths.wear.extra = { ...(paths.wear.extra || {}), xConnected: !!xl };
   const all = PATH_KEYS.every((k) => paths[k].done);
   let bonusAwarded = !!bonus;
   if (all && !bonus && join) { const { data: ok } = await db.rpc("road_award_all_paths", { p_username: u }); if (ok) bonusAwarded = true; }
