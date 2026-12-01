@@ -48,7 +48,7 @@ export default async function handler(req, res) {
       const { data: w } = await db.from("road_wear").select("streak_start,last_match,checks").eq("username", x.username).maybeSingle();
       // A miss restarts the clock; a match keeps (or starts) it.
       const streak_start = ok ? (w?.last_match && w?.streak_start ? w.streak_start : now) : null;
-      await db.from("road_wear").upsert({ username: x.username, streak_start, last_check_at: now, last_match: ok ? now : null, last_distance: dist, checks: (w?.checks || 0) + 1 }, { onConflict: "username" });
+      await db.from("road_wear").upsert({ username: x.username, streak_start, last_check_at: now, last_match: ok, last_distance: dist, checks: (w?.checks || 0) + 1 }, { onConflict: "username" });
       checked++; if (ok) matched++;
     } catch (e) { failed++; }
   }
