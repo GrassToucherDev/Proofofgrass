@@ -28,6 +28,8 @@ export default function RoadToWago() {
   const [st, setSt] = useState(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [pool, setPool] = useState([]);
+  useEffect(() => { fetch("/api/road/pool").then((r) => r.json()).then((j) => setPool(j.pool || [])).catch(() => {}); }, []);
 
   const load = useCallback(async (u) => {
     if (!u) return;
@@ -119,6 +121,21 @@ export default function RoadToWago() {
                 );
               })}
             </div>
+            {pool.length > 0 && (st.path === "wear" || !st.joined) && (
+              <div style={{ ...card, marginTop: 12 }}>
+                <b>Pick your WAGO</b>
+                <p style={{ fontSize: 13, margin: "4px 0 10px" }}>Any one of these counts. Save it, then set it as your X profile picture.</p>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(110px,1fr))", gap: 10 }}>
+                  {pool.map((p) => (
+                    <a key={p.id} href={p.image_url} download={`${p.label.replace(/\s+/g, "-").toLowerCase()}.png`} style={{ textDecoration: "none", color: "inherit", textAlign: "center" }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={p.image_url} alt={p.label} loading="lazy" style={{ width: "100%", aspectRatio: "1", borderRadius: 12, display: "block" }} />
+                      <span style={{ fontSize: 12, fontWeight: 700, color: V2.forestGreen }}>Save</span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
             {st.path === "wear" && <p style={{ fontSize: 13, marginTop: 12, opacity: 0.8 }}>We check your X profile picture once a day. Connect your X account on your profile. Changing the picture restarts the 30 days.</p>}
             <p style={{ fontSize: 13, opacity: 0.7, marginTop: 10 }}>Progress counts from the day you start. Finished paths stay finished, and you can switch paths any time.</p>
           </>
