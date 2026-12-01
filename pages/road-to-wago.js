@@ -1,0 +1,147 @@
+// /road-to-wago: pick one path, finish it, claim a free WAGO Origins mint spot.
+import { useState, useEffect, useCallback } from "react";
+import Head from "next/head";
+import Link from "next/link";
+import { V2, V2GlobalCSS } from "../utils/v2Theme";
+import { SiteLinks, SiteMobileMenu } from "../components/SiteMenu";
+
+const PATHS = {
+  streak:    { label: "Streak",        blurb: "Hit a 30 day streak." },
+  wear:      { label: "Wear the WAGO", blurb: "Wear the promo WAGO as your X profile picture for 30 days in a row." },
+  community: { label: "Community",     blurb: "Get 3 friends to lock in a 7 day streak, and be in a Grove." },
+  explorer:  { label: "Explorer",      blurb: "Log 20 Field Guide finds and post on 14 different days." },
+};
+const ORDER = ["streak", "wear", "community", "explorer"];
+
+function Bar({ have, need, done }) {
+  const pct = Math.min(100, Math.round((have / need) * 100));
+  return (
+    <div style={{ height: 10, borderRadius: 6, background: "#e6efd9", overflow: "hidden" }}>
+      <div style={{ width: `${done ? 100 : pct}%`, height: "100%", background: done ? "#e8b83a" : V2.grassDark || "#2f7a14", transition: "width .5s" }} />
+    </div>
+  );
+}
+
+export default function RoadToWago() {
+  const [username, setUsername] = useState("");
+  const [typed, setTyped] = useState("");
+  const [st, setSt] = useState(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async (u) => {
+    if (!u) return;
+    setErr("");
+    try {
+      const r = await fetch(`/api/road/state?username=${encodeURIComponent(u)}`);
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 401 || r.status === 403) { setSt(null); setErr("Sign in with Google on your profile first, then come back."); return; }
+      if (!r.ok) throw new Error(j.error || "Could not load.");
+      setSt(j);
+    } catch (e) { setErr(e.message); }
+  }, []);
+
+  useEffect(() => {
+    try { const s = localStorage.getItem("pog_username"); if (s) { setUsername(s); setTyped(s); load(s); } } catch {}
+  }, [load]);
+
+  const post = async (url, body) => {
+    setBusy(true); setErr("");
+    try {
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, ...body }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Something went wrong.");
+      await load(username);
+    } catch (e) { setErr(e.message); }
+    setBusy(false);
+  };
+
+  const left = st?.settings ? Math.max(0, st.settings.mint_cap - (st.claimed_total || 0)) : null;
+  const ends = st?.settings ? new Date(st.settings.ends_at).toLocaleDateString(undefined, { month: "long", day: "numeric" }) : "";
+  const card = { background: "#fff", border: `1px solid ${V2.borderSoft}`, borderRadius: 16, padding: 18 };
+
+  return (
+    <div style={{ minHeight: "100vh", background: V2.cream || "#fafaf5", fontFamily: V2.fontSans, color: "#1f2d17" }}>
+      <Head><title>Road to WAGO | Proof of Grass</title></Head>
+      <style>{V2GlobalCSS + `
+        .rw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+        @media(max-width:560px){.rw-grid{grid-template-columns:minmax(0,1fr)}}
+        .rw-path{cursor:pointer;transition:transform .2s,box-shadow .2s}
+        .rw-path:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(26,74,10,.12)}
+      `}</style>
+      <div style={{ maxWidth: 760, margin: "0 auto", padding: "20px 16px 60px" }}>
+        <div className="rw-nav" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+          <SiteLinks username={username} /><SiteMobileMenu username={username} />
+        </div>
+        <h1 style={{ fontSize: 34, margin: "6px 0", color: V2.forestGreen, lineHeight: 1.1 }}>Road to WAGO</h1>
+        <p style={{ fontSize: 15.5, lineHeight: 1.55, margin: "0 0 16px" }}>
+          Pick a path. Finish it and a free WAGO Origins mint spot is yours. Finish every path and you also earn {st?.settings?.bonus_points ?? 500} Grass Score and the Road to WAGO Finisher badge.
+        </p>
+
+        {!username && (
+          <div style={{ ...card, marginBottom: 14 }}>
+            <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Your username" style={{ boxSizing: "border-box", width: "100%", border: `1px solid ${V2.borderSoft}`, borderRadius: 8, padding: "10px 12px", fontSize: 16 }} />
+            <button onClick={() => { const u = typed.replace(/@/g, "").trim().toLowerCase(); setUsername(u); load(u); }} style={{ marginTop: 8, padding: "10px 16px", borderRadius: 8, border: 0, background: V2.forestGreen, color: "#fff", fontWeight: 700, cursor: "pointer" }}>Continue</button>
+          </div>
+        )}
+        {err && <div style={{ ...card, background: "#fff4f0", marginBottom: 14, fontSize: 14 }}>{err}</div>}
+
+        {st && !st.open && (
+          <div style={{ ...card, background: "#fffbe6", marginBottom: 14 }}>Road to WAGO is not open right now.</div>
+        )}
+        {st?.open && (
+          <div style={{ fontSize: 13.5, marginBottom: 14, opacity: 0.8 }}>
+            {left} of {st.settings.mint_cap} free spots left. Closes {ends}.
+          </div>
+        )}
+
+        {st && !st.claim && (
+          <>
+            {!st.joined && st.open && (
+              <button disabled={busy} onClick={() => post("/api/road/join", {})} style={{ marginBottom: 14, padding: "12px 20px", borderRadius: 10, border: 0, background: V2.forestGreen, color: "#fff", fontWeight: 800, fontSize: 15, cursor: "pointer" }}>Start the road</button>
+            )}
+            <div className="rw-grid">
+              {ORDER.map((k) => {
+                const p = st.paths[k], mine = st.path === k;
+                return (
+                  <div key={k} className={st.joined && !p.done ? "rw-path" : ""} onClick={() => st.joined && st.open && !p.done && !mine && post("/api/road/join", { path: k })}
+                    style={{ ...card, borderColor: p.done ? "#e8b83a" : mine ? V2.forestGreen : V2.borderSoft, borderWidth: mine || p.done ? 2 : 1 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
+                      <b style={{ fontSize: 17 }}>{PATHS[k].label}</b>
+                      <span style={{ fontSize: 12, fontWeight: 800, color: p.done ? "#a47a00" : "#5b6b50" }}>{p.done ? "DONE" : mine ? "YOUR PATH" : st.joined ? "TAP TO SWITCH" : ""}</span>
+                    </div>
+                    <p style={{ fontSize: 13.5, margin: "6px 0 10px", lineHeight: 1.45 }}>{PATHS[k].blurb}</p>
+                    {st.joined && <><Bar have={p.have} need={p.need} done={p.done} />
+                      <div style={{ fontSize: 12.5, marginTop: 6, opacity: 0.8 }}>
+                        {k === "wear" ? `${p.have} of ${p.need} days` : k === "community" ? `${p.have} of ${p.need} friends${p.extra && !p.extra.inGrove ? " | join a Grove" : ""}` : k === "explorer" ? `${p.have} of ${p.need} finds | ${p.extra?.postDays ?? 0} of 14 days` : `${p.have} of ${p.need} days`}
+                      </div></>}
+                  </div>
+                );
+              })}
+            </div>
+            {st.path === "wear" && <p style={{ fontSize: 13, marginTop: 12, opacity: 0.8 }}>We check your X profile picture once a day. Connect your X account on your profile. Changing the picture restarts the 30 days.</p>}
+            <p style={{ fontSize: 13, opacity: 0.7, marginTop: 10 }}>Progress counts from the day you start. Finished paths stay finished, and you can switch paths any time.</p>
+          </>
+        )}
+
+        {st && (st.finished.length > 0 || st.claim) && (
+          <div style={{ ...card, marginTop: 14, borderColor: "#e8b83a", background: "linear-gradient(180deg,#fffbea,#fff)" }}>
+            {st.claim ? (
+              <><b style={{ fontSize: 17 }}>Your free mint spot is locked in.</b><p style={{ fontSize: 14, margin: "6px 0 0" }}>We will announce the mint date. Your verified wallet is on the list.</p></>
+            ) : (
+              <>
+                <b style={{ fontSize: 17 }}>Path finished. Claim your spot.</b>
+                <ul style={{ fontSize: 14, lineHeight: 1.7, paddingLeft: 18, margin: "8px 0" }}>
+                  <li>Verified Solana wallet: {st.requirements.wallet ? "ready" : <Link href="/profile">add one on your profile</Link>}</li>
+                  <li>Connected X account: {st.requirements.x ? "ready" : <Link href="/profile">connect on your profile</Link>}</li>
+                </ul>
+                <button disabled={busy || !st.canClaim} onClick={() => post("/api/road/claim", {})} style={{ padding: "12px 20px", borderRadius: 10, border: 0, background: st.canClaim ? "#e8b83a" : "#ccc", color: "#1f2d17", fontWeight: 800, cursor: st.canClaim ? "pointer" : "default" }}>Claim free mint spot</button>
+              </>
+            )}
+          </div>
+        )}
+        {st?.all && <p style={{ marginTop: 12, fontWeight: 700 }}>Every path finished. {st.bonusAwarded ? "Bonus awarded." : "Bonus on its way."}</p>}
+      </div>
+    </div>
+  );
+}
