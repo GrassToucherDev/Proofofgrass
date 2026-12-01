@@ -5,7 +5,7 @@ import Link from "next/link";
 import { V2, V2GlobalCSS } from "../utils/v2Theme";
 import { SiteLinks, SiteMobileMenu } from "../components/SiteMenu";
 import ShareCardSheet from "../components/ShareCardSheet";
-import { roadPosition, renderRoadCard, roadCaption } from "../utils/roadClient";
+import { roadPosition, renderRoadCard, roadCaptions, ROAD_TAGS } from "../utils/roadClient";
 
 const PATHS = {
   streak:    { label: "Streak",        blurb: "Build a fresh 30 day streak from the day you start." },
@@ -164,7 +164,7 @@ export default function RoadToWago() {
           </button>
         )}
         {sharing && st && (
-          <ShareCardSheet title="My Road to WAGO" filename="road-to-wago.png" caption={roadCaption({ ...st, spotsLeft: left }, username)}
+          <ShareCardSheet title="My Road to WAGO" filename="road-to-wago.png" captions={roadCaptions({ ...st, spotsLeft: left })} tags={ROAD_TAGS}
             render={() => renderRoadCard(st, username)} onClose={() => setSharing(false)} />
         )}
         <div className="rw-steps">

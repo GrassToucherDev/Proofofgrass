@@ -23,10 +23,10 @@ export function withShareLink(text, user = myName()) {
   return `${base}${base ? "\n\n" : ""}Start your streak: proofofgrass.app/${ref ? "?" + ref : ""}`;
 }
 
-export function withShareTags(text) {
+export function withShareTags(text, tags = SHARE_TAGS) {
   const base = withShareLink(text);
   const lower = base.toLowerCase();
-  const missing = SHARE_TAGS.filter((t) => !lower.includes(t.toLowerCase()));
+  const missing = tags.filter((t) => !lower.includes(t.toLowerCase()));
   if (!missing.length) return base;
   return `${base}${base ? "\n\n" : ""}${missing.join(" ")}`;
 }
