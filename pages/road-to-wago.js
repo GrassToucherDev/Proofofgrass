@@ -4,11 +4,13 @@ import Head from "next/head";
 import Link from "next/link";
 import { V2, V2GlobalCSS } from "../utils/v2Theme";
 import { SiteLinks, SiteMobileMenu } from "../components/SiteMenu";
+import ShareCardSheet from "../components/ShareCardSheet";
+import { roadPosition, renderRoadCard, roadCaption } from "../utils/roadClient";
 
 const PATHS = {
-  streak:    { label: "Streak",        blurb: "Hit a 30 day streak." },
+  streak:    { label: "Streak",        blurb: "Build a fresh 30 day streak from the day you start." },
   wear:      { label: "Wear the WAGO", blurb: "Wear the promo WAGO as your X profile picture for 30 days in a row." },
-  community: { label: "Community",     blurb: "Get 3 friends to lock in a 7 day streak, and be in a Grove." },
+  community: { label: "Community",     blurb: "Get 3 friends to reach day 10 on Proof of Grass, and be in a Grove." },
   explorer:  { label: "Explorer",      blurb: "Log 20 Field Guide finds and post on 14 different days." },
 };
 const ICONS = { streak: "/road/streak.png", wear: "/road/wear.png", community: "/road/community.png", explorer: "/road/explorer.png" };
@@ -23,15 +25,6 @@ function Bar({ have, need, done }) {
   );
 }
 
-// Where the player is on the whole road: Start > Finish a path > Claim the spot > Every path.
-function roadPosition(st) {
-  if (!st || !st.joined) return 0;
-  const done = st.finished?.length || 0;
-  if (st.claim) return 66 + Math.max(0, done - 1) * (34 / 3);
-  if (done > 0) return 33;
-  const best = Math.max(0, ...ORDER.map((k) => { const p = st.paths?.[k]; return p ? Math.min(1, p.have / p.need) : 0; }));
-  return Math.max(3, Math.round(best * 31));
-}
 const STOPS = [["Start", 0], ["Finish a path", 33], ["Claim spot", 66], ["Every path", 100]];
 
 // The prize at the end of the road: a golden WAGO. A dark silhouette until every path is finished, then it lights up.
@@ -68,6 +61,7 @@ export default function RoadToWago() {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [pool, setPool] = useState([]);
+  const [sharing, setSharing] = useState(false);
   useEffect(() => { fetch("/api/road/pool").then((r) => r.json()).then((j) => setPool(j.pool || [])).catch(() => {}); }, []);
 
   const load = useCallback(async (u) => {
@@ -164,6 +158,15 @@ export default function RoadToWago() {
         </p>
 
         {st && st.joined && <RoadBar st={st} />}
+        {st && st.joined && (
+          <button onClick={() => setSharing(true)} style={{ display: "block", width: "100%", margin: "0 0 16px", padding: "14px 18px", borderRadius: 14, border: "2px solid #2b1700", boxShadow: "0 4px 0 rgba(43,23,0,.25)", background: "#fff", color: "#2b1700", fontWeight: 800, fontSize: 16, cursor: "pointer" }}>
+            Share my road on X
+          </button>
+        )}
+        {sharing && st && (
+          <ShareCardSheet title="My Road to WAGO" filename="road-to-wago.png" caption={roadCaption({ ...st, spotsLeft: left }, username)}
+            render={() => renderRoadCard(st, username)} onClose={() => setSharing(false)} />
+        )}
         <div className="rw-steps">
           {[["pick", "Pick a path"], ["finish", "Finish it"], ["claim", "Claim your spot"]].map(([k, t], i) => (
             <div key={k} className="rw-step">
@@ -233,6 +236,14 @@ export default function RoadToWago() {
                 </div>
               </div>
             )}
+            {st.path === "wear" && !st.paths.wear.done && (() => {
+              const x = st.paths.wear.extra || {};
+              const msg = !x.xConnected ? "Connect your X account on your profile so we can see your picture."
+                : x.match === null ? "Not checked yet. We check once a day, so your first result shows tomorrow morning."
+                : x.match ? "Last check: we saw your promo WAGO. The 30 days are running."
+                : "Last check: we could not find a promo WAGO. Set one as your X picture, then check back tomorrow.";
+              return <div style={{ ...card, marginTop: 12, padding: 14, fontSize: 14, fontWeight: 700, borderColor: x.match ? "#4da824" : "#2b1700" }}>{msg}</div>;
+            })()}
             {st.path === "wear" && <p style={{ fontSize: 13, fontWeight: 600, color: "#2b1700", marginTop: 12 }}>We check your X profile picture once a day. Connect your X account on your profile. Changing the picture restarts the 30 days.</p>}
             <p style={{ fontSize: 13, fontWeight: 600, color: "#2b1700", marginTop: 10 }}>Progress counts from the day you start. Finished paths stay finished, and you can switch paths any time.</p>
           </>
