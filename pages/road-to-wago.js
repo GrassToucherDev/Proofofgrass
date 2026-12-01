@@ -34,19 +34,29 @@ function roadPosition(st) {
 }
 const STOPS = [["Start", 0], ["Finish a path", 33], ["Claim spot", 66], ["Every path", 100]];
 
+// The prize at the end of the road: a golden WAGO. A dark silhouette until every path is finished, then it lights up.
+function GoldenWago({ lit }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img className={"rw-gold" + (lit ? " lit" : "")} src="/road/golden-wago.png" alt="" />;
+}
+
 function RoadBar({ st }) {
   const pos = roadPosition(st);
+  const done = st.finished?.length || 0;
+  const all = done >= 4;
   return (
     <div className="rw-road" aria-label={`Road progress ${Math.round(pos)} percent`}>
       <div className="rw-road-track">
-        <div className="rw-road-fill" style={{ width: `${pos}%` }} />
-        {STOPS.map(([, at]) => <span key={at} className={"rw-road-dot" + (pos >= at ? " on" : "")} style={{ left: `${at}%` }} />)}
+        <div className={"rw-road-fill" + (pos > 66 ? " gold" : "")} style={{ width: `${pos}%` }} />
+        {STOPS.filter(([, at]) => at < 100).map(([, at]) => <span key={at} className={"rw-road-dot" + (pos >= at ? " on" : "")} style={{ left: `${at}%` }} />)}
+        <div className={"rw-road-prize" + (all ? " lit" : "")}><GoldenWago lit={all} /></div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img className="rw-road-wago" src="/road/wear.png" alt="" style={{ left: `${pos}%` }} />
+        {!all && <img className="rw-road-wago" src="/road/wear.png" alt="" style={{ left: `${pos}%` }} />}
       </div>
       <div className="rw-road-labels">
-        {STOPS.map(([t, at]) => <span key={t} className={pos >= at ? "on" : ""} style={{ left: `${at}%` }}>{t}</span>)}
+        {STOPS.filter(([, at]) => at < 100).map(([t, at]) => <span key={t} className={pos >= at ? "on" : ""} style={{ left: `${at}%` }}>{t}</span>)}
       </div>
+      <div className="rw-road-cap">{all ? "Golden WAGO unlocked. Finisher badge and bonus earned." : `${done} of 4 paths finished. Finish all four to unlock the Golden WAGO.`}</div>
     </div>
   );
 }
@@ -112,7 +122,14 @@ export default function RoadToWago() {
         .rw-pass-ticket{position:absolute;left:29%;top:17%;width:42%;height:16%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#5a3d00;line-height:1.1}
         .rw-pass-ticket b{font-size:5cqw;letter-spacing:.06em}
         .rw-pass-ticket span{font-size:4cqw;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-        .rw-road{margin:4px 6px 22px;padding:0 14px}
+        .rw-road{margin:34px 6px 18px;padding:0 54px 0 14px}
+        .rw-road-prize{position:absolute;left:100%;top:50%;width:84px;height:84px;margin:-42px 0 0 -10px}
+        .rw-gold{width:100%;height:100%;display:block;object-fit:contain;filter:grayscale(1) brightness(.28) contrast(1.1);opacity:.85;transition:filter .6s}
+        .rw-gold.lit{filter:drop-shadow(0 0 8px rgba(255,214,60,.95)) drop-shadow(0 3px 0 rgba(43,23,0,.35));opacity:1;animation:rwGlow 2.4s ease-in-out infinite}
+        @keyframes rwGlow{50%{filter:drop-shadow(0 0 16px rgba(255,236,120,1)) drop-shadow(0 3px 0 rgba(43,23,0,.35));transform:scale(1.06)}}
+        .rw-road-fill.gold{background:repeating-linear-gradient(135deg,#f0b400 0 10px,#ffd24a 10px 20px)}
+        .rw-road-cap{margin-top:2px;font-size:13px;font-weight:700;color:#2b1700;text-align:center}
+        @media(prefers-reduced-motion:reduce){.rw-gold.lit{animation:none}}
         .rw-road-track{position:relative;height:14px;border-radius:8px;background:#fff3dc;border:2px solid #2b1700}
         .rw-road-fill{position:absolute;left:0;top:0;bottom:0;border-radius:8px;background:repeating-linear-gradient(135deg,#3f8f1c 0 10px,#4da824 10px 20px);transition:width .8s cubic-bezier(.2,.8,.2,1)}
         .rw-road-dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;border:2px solid #9bb88a}
@@ -121,7 +138,7 @@ export default function RoadToWago() {
         .rw-road-labels{position:relative;height:34px;margin-top:14px}
         .rw-road-labels span{position:absolute;transform:translateX(-50%);font-size:12px;font-weight:700;color:rgba(43,23,0,.72);white-space:nowrap;text-align:center}
         .rw-road-labels span:first-child{transform:translateX(-30%)}
-        .rw-road-labels span:last-child{transform:translateX(-70%)}
+        .rw-road-labels span:last-child{transform:translateX(-12%);color:#2b1700;font-weight:800;text-align:left}
         .rw-road-labels span.on{color:#2b1700;font-weight:800}
         @media(max-width:480px){.rw-road-labels span{font-size:10.5px;white-space:normal;width:60px}}
         .rw-spots{height:8px;border-radius:5px;background:#e6efd9;overflow:hidden;margin-top:6px}
