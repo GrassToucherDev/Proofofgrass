@@ -10,7 +10,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   if (!isAdminRequest(req)) return res.status(401).json({ error: 'Admin authorization required' });
 
-  const { cycle_id, draw_type, admin_username, dry_run = false } = req.body;
+  const { cycle_id, draw_type, admin_username, dry_run = false, replace_winner_id = null, replace_reason = '' } = req.body;
 
   if (!cycle_id || !draw_type || !admin_username) {
     return res.status(400).json({ error: 'cycle_id, draw_type, and admin_username required' });
@@ -53,7 +53,17 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: `Quantity for ${draw_type} is 0 — update reward config first` });
     }
 
-    const draw_qty = reward.quantity || 1;
+    // Replace mode: swap ONE undelivered winner for a new draw, leaving everyone else untouched.
+    let replaced = null;
+    if (replace_winner_id) {
+      const { data: rw } = await supabase.from('grass_draw_winners').select('*').eq('id', replace_winner_id).maybeSingle();
+      if (!rw || rw.cycle_id !== cycle_id || rw.reward_type !== draw_type) return res.status(404).json({ error: 'Winner to replace not found for this cycle and reward' });
+      if (rw.voided) return res.status(400).json({ error: 'That winner is already voided' });
+      if (rw.delivered) return res.status(400).json({ error: 'That reward was already delivered, so it cannot be replaced' });
+      replaced = rw;
+    }
+
+    const draw_qty = replaced ? 1 : (reward.quantity || 1);
 
     // ── 3. Load existing winners for exclusion ────────────────────────────────
     const { data: existingWinners } = await supabase
@@ -64,7 +74,7 @@ export default async function handler(req, res) {
 
     // One draw per reward type per cycle. (Void the winners first if you need to re-draw.)
     const alreadyDrawn = (existingWinners || []).filter(w => w.reward_type === draw_type).length;
-    if (alreadyDrawn > 0 && !dry_run) {
+    if (alreadyDrawn > 0 && !dry_run && !replaced) {
       return res.status(409).json({ error: `${draw_type} has already been drawn for this cycle (${alreadyDrawn} winner${alreadyDrawn === 1 ? '' : 's'}). Void them first if you need to re-draw.` });
     }
 
@@ -104,6 +114,14 @@ export default async function handler(req, res) {
         return true;
       });
     } catch (e) { console.warn('[execute-draw] pause exclusion skipped:', e?.message); }
+
+    // The person being replaced cannot be drawn again for this reward
+    if (replaced) {
+      pool = pool.filter(t => {
+        if (t.username.toLowerCase() === replaced.username.toLowerCase()) { excluded.push({ username: t.username, reason: 'Being replaced' }); return false; }
+        return true;
+      });
+    }
 
     // Exclude major reward winners from shield/pack/nft
     if (['shield', 'profile_pack', 'nft'].includes(draw_type)) {
@@ -206,7 +224,7 @@ export default async function handler(req, res) {
     const pool_hash = crypto.createHash('sha256')
       .update(pool_snapshot.map(p => `${p.username.toLowerCase()}:${p.entries}`).join('|')).digest('hex');
     const draw_seed = crypto.createHash('sha256')
-      .update(`${cycle_id}::${draw_type}::${pool_hash}::${priorRuns || 0}`).digest('hex');
+      .update(`${cycle_id}::${draw_type}::${pool_hash}::${priorRuns || 0}${replaced ? '::replace::' + replaced.id : ''}`).digest('hex');
 
     // ── 8. Weighted random draw: sha256(seed:counter) -> uniform [0,1) ────────
     let counter = 0;
@@ -256,6 +274,7 @@ export default async function handler(req, res) {
         draw_timestamp,
         total_weight,
         pool_size:     pool.length,
+        replacing:     replaced ? replaced.username : null,
         excluded_count: excluded.length,
         excluded,
         winners:       winners.map(w => ({ username: w.username, entries: w.total_active_entries })),
@@ -312,6 +331,7 @@ export default async function handler(req, res) {
         total_weight,
         admin_username,
         excluded_count: excluded.length,
+        ...(replaced ? { replaces_winner_id: replaced.id, replaces_username: replaced.username } : {}),
       },
     }));
 
@@ -320,6 +340,13 @@ export default async function handler(req, res) {
       .insert(inserts);
 
     if (insertError) throw new Error(insertError.message);
+
+    if (replaced) {
+      const { error: voidErr } = await supabase.from('grass_draw_winners')
+        .update({ voided: true, void_reason: `Replaced${replace_reason ? ': ' + String(replace_reason).slice(0, 200) : ''} (by ${admin_username})` })
+        .eq('id', replaced.id);
+      if (voidErr) console.error('[execute-draw] replaced winner could not be voided', replaced.id, voidErr.message);
+    }
 
     // Deliver Grass Score immediately
     if (draw_type === 'grass_score') {

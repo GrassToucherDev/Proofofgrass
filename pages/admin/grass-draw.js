@@ -630,6 +630,29 @@ function DrawTab({ cycle, rewards, totals, flash, reload }) {
     await loadWinners();
   };
 
+  const replaceWinner = async (w) => {
+    const reason = prompt(`Replace @${w.username}? Optional reason (kept in the log):`, "Inactive in the community");
+    if(reason===null) return;
+    const call = async (dry) => {
+      const r = await adminFetch("/api/grass-draw/execute-draw", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({ cycle_id: cycle.id, draw_type: w.reward_type, admin_username:"admin", dry_run:dry, replace_winner_id:w.id, replace_reason:reason }),
+      });
+      return { r, d: await r.json() };
+    };
+    try {
+      const { r, d } = await call(true);
+      if(!r.ok) return flash(d.error||"Could not preview a replacement","err");
+      const next = d.winners?.[0]?.username;
+      if(!next) return flash("No eligible replacement found","err");
+      if(!confirm(`Replace @${w.username} with @${next}?\n\n@${w.username} will be voided and @${next} saved as the new winner. Other winners are untouched.`)) return;
+      const { r:r2, d:d2 } = await call(false);
+      if(!r2.ok) return flash(d2.error||"Replace failed","err");
+      flash(`✓ @${w.username} replaced by @${d2.winners?.[0]?.username}`);
+      await loadWinners();
+    } catch(e){ flash("Replace error: "+e.message,"err"); }
+  };
+
   const DRAW_TYPES = [
     {value:"grass_score",   label:"Grass Score Draw",  note:"10 winners, +250 Score each"},
     {value:"shield",        label:"Shield Draw",       note:"5 winners, major reward"},
@@ -764,6 +787,9 @@ function DrawTab({ cycle, rewards, totals, flash, reload }) {
                               <button onClick={()=>deliverReward(w)} style={btnStyle("olive")}>Deliver</button>
                             )}
                             <button onClick={()=>markDelivered(w.id)} style={btnStyle("gold")}>Mark Delivered</button>
+                            {w.reward_type!=="grass_score"&&(
+                              <button onClick={()=>replaceWinner(w)} style={btnStyle("olive")}>Replace</button>
+                            )}
                             <button onClick={()=>voidWinner(w.id,w.username)} style={btnStyle("red")}>Void</button>
                           </div>
                         )}
