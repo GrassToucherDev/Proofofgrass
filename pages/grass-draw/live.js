@@ -24,6 +24,8 @@ export default function GrassDrawLive() {
   const [offset, setOffset] = useState(0);          // server time minus this device's time
   const [tick, setTick] = useState(0);
   const [fresh, setFresh] = useState(0);            // reveal number that just arrived (for the pop-in)
+  const [cheer, setCheer] = useState(false);     // the crowd cheers for a few seconds after each reveal
+  useEffect(() => { if (!fresh) return; setCheer(true); const t = setTimeout(() => setCheer(false), 3000); return () => clearTimeout(t); }, [fresh]);
   const seen = useRef(0);
   const timer = useRef(null);
 
@@ -61,8 +63,8 @@ export default function GrassDrawLive() {
 
   const css = V2GlobalCSS + `
     .gdl-wrap { max-width: 880px; margin: 0 auto; padding: 28px 16px 64px; }
-    .gdl-stage { position: relative; overflow: hidden; border-radius: 20px; padding: 34px 18px; text-align: center;
-      background: radial-gradient(circle at 50% 0%, #1f5c10 0%, #0d2a05 70%); color: #f3ffe6; min-height: 280px;
+    .gdl-stage { position: relative; overflow: hidden; border-radius: 20px; padding: 34px 18px 120px; text-align: center;
+      background: url(/draw/stage.webp) center bottom / cover no-repeat, #0d2a05; color: #f3ffe6; min-height: clamp(380px, 58vw, 520px);
       box-shadow: 0 10px 40px rgba(13,42,5,0.35); }
     .gdl-big { font-family: ${V2.fontSerif}; font-weight: 700; font-size: clamp(44px, 12vw, 96px); line-height: 1; letter-spacing: 0.02em; }
     .gdl-sub { opacity: .8; font-size: 14px; margin-top: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
@@ -96,6 +98,11 @@ export default function GrassDrawLive() {
     @keyframes gdlFall { 0% { transform:translateY(0) rotate(var(--r)); opacity:.9; } 100% { transform:translateY(380px) rotate(calc(var(--r) + 240deg)); opacity:0; } }
     .gdl-spin { width:clamp(90px,20vw,130px); height:auto; display:block; margin:0 auto; animation:gdlTumble 9s linear infinite; filter:drop-shadow(0 0 10px rgba(125,200,50,.35)); }
     @keyframes gdlTumble { to { transform:rotate(360deg); } }
+    .gdl-crowd { position:absolute; bottom:0; width:clamp(190px,31%,300px); pointer-events:none; z-index:1; }
+    .gdl-crowd img { position:absolute; bottom:0; left:0; width:100%; height:auto; transition:opacity .25s ease; }
+    .gdl-crowd img + img { position:relative; }
+    .gdl-crowd.l { left:0; } .gdl-crowd.r { right:0; }
+    @media (max-width: 640px) { .gdl-crowd { display:none; } .gdl-stage { padding-bottom:70px; } }
     .gdl-card.top { border-color:${V2.borderGold}; background:linear-gradient(180deg,#fffbea,#fff); }
     .gdl-card img.gdl-pz { width:52px; height:52px; object-fit:contain; flex:none; }
     @media (prefers-reduced-motion: reduce) { .gdl-conf, .gdl-dot, .gdl-spin, .gdl-prize, .gdl-name, .gdl-tick { animation: none !important; }
@@ -118,7 +125,15 @@ export default function GrassDrawLive() {
               <span key={u} className="gdl-chip" style={{ left: `${(i * 37) % 92}%`, top: `${(i * 53) % 86}%`, "--d": `${7 + (i % 5)}s`, "--dl": `${-(i % 7)}s` }}>@{u}</span>
             ))}
           </div>)}
-        <div style={{ position: "relative" }}>
+        {["scheduled","countdown","intro","revealing","done"].includes(phase) && ["l","r"].map((side) => {
+          const dir = side === "l" ? "left" : "right";
+          return (
+            <div key={side} className={`gdl-crowd ${side}`} aria-hidden="true">
+              <img src={`/draw/crowd-cheer-${dir}.webp`} alt="" style={{ opacity: cheer || phase === "done" ? 1 : 0 }} />
+              <img src={`/draw/crowd-watch-${dir}.webp`} alt="" style={{ opacity: cheer || phase === "done" ? 0 : 1 }} />
+            </div>);
+        })}
+        <div style={{ position: "relative", zIndex: 2 }}>
           <div className="gdl-live">{phase === "done" ? "Draw complete" : ["intro","revealing","countdown"].includes(phase) ? <><span className="gdl-dot" />Live now</> : "Coming up"}</div>
           <div className="gdl-sub" style={{ marginBottom: 14, marginTop: 0 }}>{data.title}</div>
           {phase === "scheduled" && (<>
@@ -141,7 +156,7 @@ export default function GrassDrawLive() {
             {last.chance_pct != null && <div className="gdl-sub">Held {last.entries} entries · {last.chance_pct}% of the pool</div>}</>)}
           {phase === "done" && (<>
             <div className="gdl-conf" aria-hidden="true">{CONFETTI.slice(0, 24).map((c, i) => <i key={i} style={{ left: `${c.l}%`, background: c.c, "--d": `${c.d + 1}s`, "--dl": `${c.dl}s`, "--r": `${c.r}deg` }} />)}</div>
-            <img className="gdl-prize" src="/badges/draw-winner-1.png" alt="" />
+            <img className="gdl-prize" src="/draw/wago-cheer.webp" alt="" style={{ width: "clamp(120px,24vw,190px)", height: "auto", maxHeight: 230 }} />
             <div className="gdl-big" style={{ fontSize: "clamp(32px,8vw,60px)", marginTop: 8 }}>Congratulations!</div>
             <div className="gdl-sub">{data.total} winners · see the full list below</div></>)}
         </div>
@@ -175,7 +190,7 @@ export default function GrassDrawLive() {
             <h1 style={{ fontFamily: V2.fontSerif, color: V2.forestGreen, fontSize: "clamp(26px,5vw,38px)", margin: 0 }}>Grass Draw Live</h1>
             <Link href="/grass-draw" style={{ ...V2Styles.btnSecondary, fontSize: 13, padding: "8px 16px", textDecoration: "none" }}>← My entries</Link>
           </div>
-          <Stage />
+          {Stage()}
           {winners.length > 0 && (
             <div style={{ marginTop: 22 }}>
               <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: ".1em", textTransform: "uppercase", color: V2.midGray, marginBottom: 10 }}>
