@@ -67,7 +67,8 @@ export default function GrassDrawLive() {
       background: url(/draw/stage.webp) center bottom / cover no-repeat, #0d2a05; color: #f3ffe6; min-height: clamp(380px, 58vw, 520px);
       box-shadow: 0 10px 40px rgba(13,42,5,0.35); }
     .gdl-big { font-family: ${V2.fontSerif}; font-weight: 700; font-size: clamp(44px, 12vw, 96px); line-height: 1; letter-spacing: 0.02em; }
-    .gdl-sub { opacity: .8; font-size: 14px; margin-top: 10px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
+    .gdl-sub { color: #fffdf0; font-size: 15px; margin-top: 10px; letter-spacing: .1em; text-transform: uppercase; font-weight: 800; text-shadow: 0 1px 3px rgba(0,0,0,.65), 0 0 14px rgba(0,0,0,.45); }
+    .gdl-title { color:#fff3b8; font-size: clamp(20px,4.6vw,30px); font-weight:800; letter-spacing:.12em; text-transform:uppercase; margin:0 0 14px; text-shadow: 0 2px 4px rgba(0,0,0,.7), 0 0 18px rgba(0,0,0,.5); }
     .gdl-chips { position: absolute; inset: 0; pointer-events: none; }
     .gdl-chip { position: absolute; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px;
       background: rgba(125,200,50,.16); color: #cfeeb0; border: 1px solid rgba(125,200,50,.35); white-space: nowrap;
@@ -84,8 +85,9 @@ export default function GrassDrawLive() {
       display: flex; align-items: center; justify-content: center; font-size: 24px; }
     .gdl-stage::after { content:""; position:absolute; inset:0; pointer-events:none;
       background: radial-gradient(circle at 20% 110%, rgba(125,200,50,.22), transparent 45%), radial-gradient(circle at 85% -10%, rgba(249,208,107,.18), transparent 40%); }
+    .gdl-big { text-shadow: 0 2px 6px rgba(0,0,0,.45); }
     .gdl-live { display:inline-flex; align-items:center; gap:8px; margin-bottom:12px; padding:5px 14px; border-radius:99px; font-size:11px; font-weight:800; letter-spacing:.18em; text-transform:uppercase;
-      background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.25); }
+      background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.4); color:#fffdf0; }
     .gdl-dot { width:9px; height:9px; border-radius:50%; background:#ff5a4d; animation:gdlPulse 2.6s ease-in-out infinite; }
     @keyframes gdlPulse { 0%,100% { opacity:1;} 50% { opacity:.45;} }
     .gdl-tick { display:inline-block; animation:gdlTick 1s ease-out; }
@@ -122,7 +124,7 @@ export default function GrassDrawLive() {
         {phase !== "revealing" && phase !== "done" && (
           <div className="gdl-chips" aria-hidden="true">
             {chips.map((u, i) => (
-              <span key={u} className="gdl-chip" style={{ left: `${(i * 37) % 92}%`, top: `${(i * 53) % 86}%`, "--d": `${7 + (i % 5)}s`, "--dl": `${-(i % 7)}s` }}>@{u}</span>
+              <span key={u} className="gdl-chip" style={{ left: `${i % 2 ? 3 + ((i * 7) % 17) : 74 + ((i * 5) % 17)}%`, top: `${(i * 53) % 70}%`, "--d": `${7 + (i % 5)}s`, "--dl": `${-(i % 7)}s` }}>@{u}</span>
             ))}
           </div>)}
         {["scheduled","countdown","intro","revealing","done"].includes(phase) && ["l","r"].map((side) => {
@@ -135,7 +137,7 @@ export default function GrassDrawLive() {
         })}
         <div style={{ position: "relative", zIndex: 2 }}>
           <div className="gdl-live">{phase === "done" ? "Draw complete" : ["intro","revealing","countdown"].includes(phase) ? <><span className="gdl-dot" />Live now</> : "Coming up"}</div>
-          <div className="gdl-sub" style={{ marginBottom: 14, marginTop: 0 }}>{data.title}</div>
+          <div className="gdl-title">{data.title}</div>
           {phase === "scheduled" && (<>
             <div className="gdl-big">{untilStart != null ? fmtClock(untilStart) : "Soon"}</div>
             <div className="gdl-sub">{untilStart != null && untilStart > 0 ? "until the draw goes live" : "Starting any moment"}</div></>)}
