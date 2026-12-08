@@ -16,7 +16,7 @@ const MESSAGES = {
   unavailable: ["warn", "Connecting X isn't available yet."],
 };
 
-export default function ConnectX({ username }) {
+export default function ConnectX({ username, secured = false }) {
   const [st, setSt] = useState(null);
   const [note, setNote] = useState(() => {
     try { const c = typeof window === "undefined" ? null : new URL(window.location.href).searchParams.get("x_link"); return c && MESSAGES[c] ? MESSAGES[c] : null; } catch { return null; }
@@ -33,7 +33,19 @@ export default function ConnectX({ username }) {
     return () => { off = true; };
   }, [username]);
 
-  if (!st || !st.enabled || !st.mine) return note ? <Note n={note} /> : null;
+  const Secured = secured ? (
+    <div className="cx-line">
+      <span className="cx-chip cx-ok">✓ <strong>@{username}</strong> secured</span>
+    </div>
+  ) : null;
+
+  if (!st || !st.enabled || !st.mine) return (
+    <>
+      {secured && <style>{LINE_CSS}</style>}
+      {Secured}
+      {note ? <Note n={note} /> : null}
+    </>
+  );
 
   const unlink = async () => {
     if (!window.confirm("Disconnect your X account from this username?")) return;
@@ -46,6 +58,8 @@ export default function ConnectX({ username }) {
     return (
       <>
         <style>{PROMO_CSS}</style>
+        {secured && <style>{LINE_CSS}</style>}
+        {Secured}
         <div className="cx-promo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="cx-wago" src="/mascot/wago-celebrate.webp" alt="" width="84" height="84" />
@@ -62,16 +76,31 @@ export default function ConnectX({ username }) {
   }
 
   return (
-    <div style={{ ...V2Styles.card, padding: "12px 16px", margin: "0 0 16px", fontSize: 14, color: V2.textSecondary }}>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-        <span>X connected: <strong>@{st.handle}</strong></span>
-        <a href={`/api/x/start?username=${encodeURIComponent(username)}`} style={{ fontSize: 13, color: V2.grassDark }}>Reconnect</a>
-        <button onClick={unlink} disabled={busy} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: 13, color: V2.textSecondary, textDecoration: "underline" }}>Disconnect</button>
+    <>
+      <style>{LINE_CSS}</style>
+      <div className="cx-line">
+        {secured && <span className="cx-chip cx-ok">✓ <strong>@{username}</strong> secured</span>}
+        <span className="cx-chip">X <strong>@{st.handle}</strong></span>
+        <span className="cx-links">
+          <a href={`/api/x/start?username=${encodeURIComponent(username)}`}>Reconnect</a>
+          <span aria-hidden="true">·</span>
+          <button onClick={unlink} disabled={busy}>Disconnect</button>
+        </span>
       </div>
       {note && <Note n={note} />}
-    </div>
+    </>
   );
 }
+
+const LINE_CSS = `
+.cx-line{display:flex;flex-wrap:wrap;align-items:center;gap:8px 8px;margin:0 0 12px;font-size:13px}
+.cx-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.85);border:1px solid rgba(20,57,31,.12);color:#2c4a35;font-weight:600;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cx-chip strong{font-weight:800;color:#14391f}
+.cx-ok{background:#e4f4e8;border-color:rgba(47,125,18,.25)}
+.cx-links{margin-left:auto;display:inline-flex;gap:6px;align-items:center;color:#6b7f70;font-size:12px}
+.cx-links a,.cx-links button{background:none;border:none;padding:2px 0;cursor:pointer;font:inherit;color:#6b7f70;text-decoration:none}
+.cx-links a:hover,.cx-links button:hover{color:#2f7d12;text-decoration:underline}
+`;
 
 const PROMO_CSS = `
 .cx-promo{display:flex;gap:16px;align-items:center;margin:0 0 16px;padding:18px 20px;border-radius:20px;border:2px solid #f2c53d;
