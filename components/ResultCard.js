@@ -717,13 +717,13 @@ export default function ResultCard({ imageSrc, proofFile=null, username, initial
                 <div style={{ fontSize:11, color:"rgba(200,168,75,0.7)" }}>
                   {sunsetPasses>0
                     ?(sunsetMode==="apply"
-                        ?`Use a Sunset Pass and this post counts for yesterday, keeping your streak alive. You have ${sunsetPasses}.`
+                        ?`Post now and a Sunset Pass is used automatically, so this post counts for yesterday and keeps your streak alive. You have ${sunsetPasses}.`
                         :`You have ${sunsetPasses} Sunset Pass${sunsetPasses>1?"es":""}. Activate to extend to 2:00 AM UTC.`)
                     :"No Sunset Passes. Purchase one in the Marketplace."}
                 </div>
                 {sunsetError && <div style={{ fontSize:11, color:"#e05252", marginTop:4 }}>{sunsetError}</div>}
               </div>
-              {sunsetPasses>0 && (
+              {sunsetPasses>0 && sunsetMode!=="apply" && (
                 <button onClick={activateSunset} disabled={activatingSunset}
                   style={{ background:"rgba(200,168,75,0.15)", border:"1px solid rgba(200,168,75,0.4)",
                     borderRadius:8, padding:"8px 14px", color:"#c8a84b", fontSize:12, fontWeight:700,

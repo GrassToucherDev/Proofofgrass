@@ -614,7 +614,7 @@ export default function Home() {
                 setStreakTone("warning");
                 setShieldEligible(false); setMissedOneDayNoShield(false);
               } else if (sd.window === "apply" && sd.passes > 0) {
-                setStreakStatus("Missed yesterday? Make your proof, then use a Sunset Pass to save your streak");
+                setStreakStatus("Missed yesterday? Make your proof and post. Your Sunset Pass is used automatically to save your streak");
                 setStreakTone("warning");
               }
             }
