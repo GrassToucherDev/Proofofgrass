@@ -7,6 +7,8 @@ import { SiteLinks, SiteMobileMenu } from "../components/SiteMenu";
 import ShareCardSheet from "../components/ShareCardSheet";
 import { roadPosition, renderRoadCard, roadCaptions, ROAD_TAGS } from "../utils/roadClient";
 
+const WEAR_DAYS = 30;
+const fmtDay = (iso) => { try { return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" }); } catch (e) { return ""; } };
 const PATHS = {
   streak:    { label: "Streak",        blurb: "Build a fresh 30 day streak from the day you start." },
   wear:      { label: "Wear the WAGO", blurb: "Wear the promo WAGO as your X profile picture for 30 days in a row." },
@@ -236,7 +238,7 @@ export default function RoadToWago() {
                     <p style={{ fontSize: 13.5, margin: "6px 0 10px", lineHeight: 1.45 }}>{PATHS[k].blurb}</p>
                     {st.joined && <><Bar have={p.have} need={p.need} done={p.done} />
                       <div style={{ fontSize: 12.5, marginTop: 6, opacity: 0.8 }}>
-                        {k === "wear" ? `${p.have} of ${p.need} days` : k === "community" ? `${p.have} of ${p.need} friends${p.extra && !p.extra.inGrove ? " | join a Grove" : ""}` : k === "explorer" ? `${p.have} of ${p.need} finds | ${p.extra?.postDays ?? 0} of 14 days` : `${p.have} of ${p.need} days`}
+                        {k === "wear" ? `${p.have} of ${p.need} days${!p.done && p.extra?.streakStart ? " | started " + fmtDay(p.extra.streakStart) : ""}` : k === "community" ? `${p.have} of ${p.need} friends${p.extra && !p.extra.inGrove ? " | join a Grove" : ""}` : k === "explorer" ? `${p.have} of ${p.need} finds | ${p.extra?.postDays ?? 0} of 14 days` : `${p.have} of ${p.need} days`}
                       </div></>}
                   </div>
                 );
@@ -259,11 +261,13 @@ export default function RoadToWago() {
             )}
             {st.path === "wear" && !st.paths.wear.done && (() => {
               const x = st.paths.wear.extra || {};
+              const have = st.paths.wear.have || 0, left = Math.max(0, WEAR_DAYS - have);
               const msg = !x.xConnected ? "Connect your X account on your profile so we can see your picture."
-                : x.match === null ? "Not checked yet. We check once a day, so your first result shows tomorrow morning."
-                : x.match ? "Last check: we saw your promo WAGO. The 30 days are running."
-                : "Last check: we could not find a promo WAGO. Set one as your X picture, then check back tomorrow.";
-              return <div style={{ ...card, marginTop: 12, padding: 14, fontSize: 14, fontWeight: 700, borderColor: x.match ? "#4da824" : "#2b1700" }}>{msg}</div>;
+                : x.match === null ? "Not checked yet. We check once a day (around 10:40 PM Eastern), so your first result shows tomorrow morning."
+                : x.match ? `Last check${x.lastCheckAt ? " (" + fmtDay(x.lastCheckAt) + ")" : ""}: we saw your promo WAGO. The 30 days are running${x.streakStart ? ", started " + fmtDay(x.streakStart) : ""}. About ${left} day${left === 1 ? "" : "s"} to go.`
+                : `Heads up: at the last check${x.lastCheckAt ? " (" + fmtDay(x.lastCheckAt) + ")" : ""} we could not find a promo WAGO, so your count is back at 0. Set one as your X picture again and the 30 days start from the next check.`;
+              const miss = x.xConnected && x.match === false;
+              return <div style={{ ...card, marginTop: 12, padding: 14, fontSize: 14, fontWeight: 700, borderColor: x.match ? "#4da824" : miss ? "#c0392b" : "#2b1700", ...(miss ? { background: "#fdecea" } : {}) }}>{msg}</div>;
             })()}
             {st.path === "wear" && <p style={{ fontSize: 13, fontWeight: 600, color: "#2b1700", marginTop: 12 }}>We check your X profile picture once a day. Connect your X account on your profile. Changing the picture restarts the 30 days.</p>}
             <p style={{ fontSize: 13, fontWeight: 600, color: "#2b1700", marginTop: 10 }}>Progress counts from the day you start. Finished paths stay finished, and you can switch paths any time.</p>
