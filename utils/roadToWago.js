@@ -57,7 +57,7 @@ export async function pathProgress(db, username, path, joinedAt, now = Date.now(
   if (path === "wear") {
     const { data: w } = await db.from("road_wear").select("streak_start,last_match,last_check_at").eq("username", u).maybeSingle();
     const days = w?.last_match && w.streak_start ? Math.floor((now - new Date(w.streak_start).getTime()) / DAY) : 0;
-    return { done: days >= WEAR_DAYS, have: Math.min(days, WEAR_DAYS), need: WEAR_DAYS, extra: { lastCheckAt: w?.last_check_at || null, match: w?.last_check_at ? !!w.last_match : null } };
+    return { done: days >= WEAR_DAYS, have: Math.min(days, WEAR_DAYS), need: WEAR_DAYS, extra: { lastCheckAt: w?.last_check_at || null, match: w?.last_check_at ? !!w.last_match : null, streakStart: w?.last_match && w?.streak_start ? w.streak_start : null } };
   }
   if (path === "community") {
     const n = await count(db.from("Referrals").select("id", { count: "exact", head: true }).eq("referrer_username", u).eq("status", "converted").gte("converted_at", since));
