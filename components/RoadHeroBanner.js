@@ -1,6 +1,7 @@
 // Event banner for /road-to-wago. Shows only while the event is open, so it never advertises something people can't join.
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { daysLeft, daysLeftLabel } from "../utils/roadTiming";
 
 export default function RoadHeroBanner({ maxWidth = 1100 }) {
   const [s, setS] = useState(null);
@@ -22,6 +23,7 @@ export default function RoadHeroBanner({ maxWidth = 1100 }) {
           <span style={{ display: "inline-block", background: "#e8b83a", color: "#1f2d17", fontWeight: 800, borderRadius: 8, padding: "5px 12px", fontSize: "clamp(10px,2.3cqw,14px)" }}>
             {typeof s.left === "number" ? `${s.left} spots left` : "Start now"}
           </span>
+          {daysLeft(s.ends_at) != null && <span style={{ display: "inline-block", marginLeft: 6, background: "#1a4a0a", color: "#fff", fontWeight: 800, borderRadius: 8, padding: "5px 10px", fontSize: "clamp(10px,2.3cqw,14px)" }}>{daysLeftLabel(daysLeft(s.ends_at))}</span>}
         </div>
       </Link>
     </div>
