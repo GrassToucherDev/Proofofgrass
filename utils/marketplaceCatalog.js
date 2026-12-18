@@ -8,6 +8,7 @@ export const MARKET_PRICES_USD = {
   trenches_pack: 5.0,
   blockchain_trails_pack: 5.0,
   pixel_parks_pack: 5.0,
+  around_the_world_pack: 5.0,
   streak_shield: 5.0,
   sunset_pass: 2.5,
 };
@@ -18,6 +19,7 @@ export const MARKET_ITEM_NAMES = {
   trenches_pack: "The Trenches",
   blockchain_trails_pack: "Blockchain Trails",
   pixel_parks_pack: "Pixel Parks",
+  around_the_world_pack: "WAGO Around the World",
   streak_shield: "Streak Shield",
   sunset_pass: "Sunset Pass",
 };
@@ -30,4 +32,5 @@ export const MARKET_COVER_UNLOCKS = {
   trenches_pack:          ["marketplace_ath_overlook","marketplace_rug_pull_ravine","marketplace_bear_market_blizzard","marketplace_moonbag_camp","marketplace_liquidity_lagoon"],
   blockchain_trails_pack: ["marketplace_bitcoin_bay","marketplace_ethereum_lake","marketplace_bnb_dunes","marketplace_robinhood_range","marketplace_solana_springs"],
   pixel_parks_pack: ["marketplace_trailhead_dawn","marketplace_pixel_peak","marketplace_campfire_meadow","marketplace_riverside_rest","marketplace_starry_overlook"],
+  around_the_world_pack: ["marketplace_pagoda_hills","marketplace_blossom_lake","marketplace_eiffel_sunset","marketplace_giza_oasis","marketplace_rio_overlook"],
 };
