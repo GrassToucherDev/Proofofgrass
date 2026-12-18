@@ -33,6 +33,19 @@ const CATALOGUE = [
     tags:["Retro Beach","Retro Mountain","Retro Sunflower","Retro Waterfall","Retro Night"],
   },
   {
+    id:"around_the_world_pack", name:"WAGO Around the World", category:"cosmetics",
+    status:"live", featured:false, usdPrice:5.00,
+    description:"Five flat, cartoon landmark scenes for your Proof of Grass profile: Vietnam, Japan, France, Egypt and Brazil. Marketplace exclusive.",
+    covers:[
+      { slug:"marketplace_pagoda_hills", name:"Pagoda Hills", imageUrl:`${SUPABASE_URL}/covers/pagoda_hills.png`, fallback:"linear-gradient(135deg,#0a1a0c,#2f6a3a)" },
+      { slug:"marketplace_blossom_lake", name:"Blossom Lake", imageUrl:`${SUPABASE_URL}/covers/blossom_lake.png`, fallback:"linear-gradient(135deg,#0a1a30,#f472b6)" },
+      { slug:"marketplace_eiffel_sunset", name:"Eiffel Sunset", imageUrl:`${SUPABASE_URL}/covers/eiffel_sunset.png`, fallback:"linear-gradient(135deg,#3a1a0a,#fb923c)" },
+      { slug:"marketplace_giza_oasis", name:"Giza Oasis", imageUrl:`${SUPABASE_URL}/covers/giza_oasis.png`, fallback:"linear-gradient(135deg,#0a2a50,#fbbf24)" },
+      { slug:"marketplace_rio_overlook", name:"Rio Overlook", imageUrl:`${SUPABASE_URL}/covers/rio_overlook.png`, fallback:"linear-gradient(135deg,#06243a,#38bdf8)" },
+    ],
+    tags:["Pagoda Hills","Blossom Lake","Eiffel Sunset","Giza Oasis","Rio Overlook"],
+  },
+  {
     id:"pixel_parks_pack", name:"Pixel Parks", category:"cosmetics",
     status:"live", featured:false, usdPrice:5.00,
     description:"Five 16-bit pixel art park scenes for your Proof of Grass profile, from a misty trailhead at dawn to a starry overlook at night.",

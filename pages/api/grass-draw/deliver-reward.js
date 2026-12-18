@@ -130,6 +130,7 @@ export default async function handler(req, res) {
           'marketplace_moonbag_camp','marketplace_liquidity_lagoon',
         ],
         pixel_parks_pack: ['marketplace_trailhead_dawn','marketplace_pixel_peak','marketplace_campfire_meadow','marketplace_riverside_rest','marketplace_starry_overlook'],
+        around_the_world_pack: ['marketplace_pagoda_hills','marketplace_blossom_lake','marketplace_eiffel_sunset','marketplace_giza_oasis','marketplace_rio_overlook'],
       };
 
       const coverSlugs = PACK_COVERS[pack_id] || [];
