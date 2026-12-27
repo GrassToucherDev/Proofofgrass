@@ -36,6 +36,14 @@ export const isOpen = (s, now = Date.now()) => !!s && s.enabled && now >= new Da
 
 async function count(q) { const { count: c } = await q; return c ?? 0; }
 
+// Public totals for the event: people who joined, and people who finished at least one path. No names.
+export async function roadCounts(db) {
+  const onRoad = await count(db.from("road_joins").select("username", { count: "exact", head: true }));
+  const { data } = await db.from("road_progress").select("username").limit(10000);
+  const finished = new Set((data || []).map((r) => r.username)).size;
+  return { on_road: onRoad, finished_people: finished };
+}
+
 // Returns { done, have, need } for one path, counting only from the user's join date.
 export async function pathProgress(db, username, path, joinedAt, now = Date.now()) {
   const u = username, since = new Date(joinedAt).toISOString();

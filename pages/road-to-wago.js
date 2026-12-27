@@ -6,6 +6,7 @@ import { V2, V2GlobalCSS } from "../utils/v2Theme";
 import { SiteLinks, SiteMobileMenu } from "../components/SiteMenu";
 import ShareCardSheet from "../components/ShareCardSheet";
 import { roadPosition, renderRoadCard, roadCaptions, ROAD_TAGS } from "../utils/roadClient";
+import { daysLeft, daysLeftLabel, startBy } from "../utils/roadTiming";
 
 const WEAR_DAYS = 30;
 const fmtDay = (iso) => { try { return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" }); } catch (e) { return ""; } };
@@ -95,6 +96,7 @@ export default function RoadToWago() {
 
   const left = st?.settings ? Math.max(0, st.settings.mint_cap - (st.claimed_total || 0)) : null;
   const ends = st?.settings ? new Date(st.settings.ends_at).toLocaleDateString(undefined, { month: "long", day: "numeric" }) : "";
+  const dl = st?.settings ? daysLeft(st.settings.ends_at) : null;
   const card = { background: "#fff", border: "2px solid #2b1700", boxShadow: "0 4px 0 rgba(43,23,0,.22)", borderRadius: 16, padding: 18 };
 
   return (
@@ -212,7 +214,8 @@ export default function RoadToWago() {
         )}
         {st?.open && (
           <div style={{ fontSize: 14, marginBottom: 14, fontWeight: 700, color: "#2b1700" }}>
-            {left} of {st.settings.mint_cap} free spots left. Closes {ends}.
+            {left} of {st.settings.mint_cap} free spots left. Closes {ends}{dl != null ? ` (${daysLeftLabel(dl)})` : ""}.
+            {st.on_road > 0 && <div style={{ fontSize: 13, fontWeight: 700, marginTop: 4, opacity: 0.85 }}>{st.on_road} on the Road now{st.finished_people > 0 ? `, ${st.finished_people} finished a path` : ", first finishers still to come"}.</div>}
             <div className="rw-spotsw">{/* eslint-disable-next-line @next/next/no-img-element */}<img className="rw-bug" src="/road/grass/ladybug.png" alt="" />
             <div className="rw-spots" role="img" aria-label="Free spots claimed"><i style={{ width: `${Math.min(100, Math.round(((st.claimed_total || 0) / (st.settings.mint_cap || 1)) * 100))}%` }} /></div></div>
           </div>
@@ -236,6 +239,11 @@ export default function RoadToWago() {
                       <span style={{ fontSize: 11.5, fontWeight: 800, textAlign: "right", color: p.done ? "#a47a00" : "#5b6b50" }}>{p.done ? "DONE" : mine ? "YOUR PATH" : st.joined ? "TAP TO SWITCH" : ""}</span>
                     </div>
                     <p style={{ fontSize: 13.5, margin: "6px 0 10px", lineHeight: 1.45 }}>{PATHS[k].blurb}</p>
+                    {st.open && !p.done && (k === "streak" || k === "wear") && (() => {
+                      const sb = startBy(st.settings.ends_at, 30);
+                      if (!sb) return null;
+                      return <div style={{ fontSize: 12.5, fontWeight: 800, margin: "0 0 8px", color: sb.passed ? "#a33" : "#7a5200" }}>{sb.passed ? "Too late to finish this path before the close. Pick another." : `Takes 30 days. Start by ${fmtDay(sb.at)} to make it.`}</div>;
+                    })()}
                     {st.joined && <><Bar have={p.have} need={p.need} done={p.done} />
                       <div style={{ fontSize: 12.5, marginTop: 6, opacity: 0.8 }}>
                         {k === "wear" ? `${p.have} of ${p.need} days${!p.done && p.extra?.streakStart ? " | started " + fmtDay(p.extra.streakStart) : ""}` : k === "community" ? `${p.have} of ${p.need} friends${p.extra && !p.extra.inGrove ? " | join a Grove" : ""}` : k === "explorer" ? `${p.have} of ${p.need} finds | ${p.extra?.postDays ?? 0} of 14 days` : `${p.have} of ${p.need} days`}
